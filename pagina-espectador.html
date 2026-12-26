@@ -1,0 +1,2551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Espectador - Copa Stockler</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Biblioteca de Confetes -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --cor-fundo-azul: #0b4f6c; --cor-laranja: #f77f00; --cor-verde: #00a896;
+            --cor-azul-claro: #00b4d8; --cor-texto-claro: #e0fbfc; --cor-erro: #e63946;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        body {
+            background-color: var(--cor-fundo-azul); color: var(--cor-texto-claro); min-height: 100vh; padding: 20px; overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 8% 12%, rgba(0,168,150,0.5) 0%, transparent 22%),
+                radial-gradient(circle at 94% 88%, rgba(247,127,0,0.45) 0%, transparent 26%);
+            background-attachment: fixed;
+        }
+
+        .topo { text-align: center; margin-bottom: 18px; }
+        .topo .mini { font-size: 0.7rem; letter-spacing: 3px; text-transform: uppercase; color: var(--cor-azul-claro); font-weight: 700; }
+        .topo h1 { font-size: 1.4rem; font-weight: 900; text-transform: uppercase; color: var(--cor-laranja); text-shadow: 2px 2px 0 rgba(0,0,0,0.3); }
+
+        .abas { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
+        .aba-btn { background-color: transparent; border: 2px solid var(--cor-azul-claro); color: var(--cor-azul-claro); padding: 10px 20px; border-radius: 50px; cursor: pointer; font-weight: 700; transition: 0.3s; }
+        .aba-btn.ativo { background-color: var(--cor-azul-claro); color: var(--cor-fundo-azul); }
+
+        .conteudo-aba { display: none; max-width: 800px; margin: 0 auto; background-color: rgba(8,58,80,0.75); backdrop-filter: blur(6px); padding: 30px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
+        .conteudo-aba.ativo { display: block; animation: entrar 0.4s ease; }
+        @keyframes entrar { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+        h2 { color: var(--cor-laranja); margin-bottom: 20px; text-align: center; text-transform: uppercase; }
+
+        /* --- ATUALIZAÇÃO AUTOMÁTICA --- */
+        .atualizado { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.75rem; opacity: 0.8; margin-bottom: 18px; }
+        .atualizado .giro { width: 12px; height: 12px; border: 2px solid var(--cor-azul-claro); border-top-color: transparent; border-radius: 50%; }
+        .atualizado.carregando .giro { animation: girar 0.7s linear infinite; }
+
+        /* --- ESCUDO (iniciais) --- */
+        .escudo {
+            width: 56px; height: 56px; flex-shrink: 0; display: grid; place-items: center;
+            color: #fff; font-weight: 900; font-size: 1.2rem; letter-spacing: 1px;
+            clip-path: polygon(50% 0, 100% 12%, 100% 62%, 50% 100%, 0 62%, 0 12%);
+            box-shadow: inset 0 0 0 3px rgba(255,255,255,0.35);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        .escudo { position: relative; }
+        .escudo.com-logo { background: #fff !important; box-shadow: inset 0 0 0 3px rgba(11,79,108,0.35); }
+        .escudo.com-logo .ini { visibility: hidden; }
+        .escudo img { position: absolute; top: 12%; left: 12%; width: 76%; height: 62%; object-fit: contain; }
+        .escudo.pequeno { width: 34px; height: 34px; font-size: 0.75rem; }
+        .escudo.medio { width: 44px; height: 44px; font-size: 0.95rem; }
+
+        /* --- PLACAR ATUAL --- */
+        .card-placar { background: linear-gradient(135deg, rgba(0,0,0,0.4), rgba(0,0,0,0.2)); border-radius: 16px; padding: 20px; margin-bottom: 20px; border-left: 5px solid var(--cor-laranja); transition: 0.4s; }
+        .card-placar.ao-vivo { border-left-color: var(--cor-erro); box-shadow: 0 0 0 1px rgba(230,57,70,0.4), 0 0 24px rgba(230,57,70,0.25); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--cor-azul-claro); font-weight: 700; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; margin-bottom: 18px; }
+
+        .selo-status { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 50px; font-weight: 900; font-size: 0.75rem; letter-spacing: 1px; background: rgba(255,255,255,0.12); color: var(--cor-azul-claro); }
+        .selo-status .ponto { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+        .selo-status.ao-vivo { background: var(--cor-erro); color: #fff; }
+        .selo-status.ao-vivo .ponto { background: #fff; animation: pulsar-ponto 1.1s ease-out infinite; }
+        .selo-status.intervalo { background: #ffb703; color: #3a2a00; }
+        .selo-status.encerrado { background: #555; color: #eee; }
+        @keyframes pulsar-ponto { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.8); } 100% { box-shadow: 0 0 0 10px rgba(255,255,255,0); } }
+
+        .placar-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .time-bloco { width: 34%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+        .time-nome { font-size: 1.05rem; font-weight: 900; word-break: break-word; }
+        .placar-numeros { font-size: 2.6rem; font-weight: 900; color: var(--cor-laranja); display: flex; gap: 14px; background-color: rgba(0,0,0,0.45); padding: 6px 22px; border-radius: 12px; }
+        .placar-numeros span.sep { color: #fff; opacity: 0.6; }
+
+        /* --- CRONÔMETRO PÚBLICO --- */
+        .cron-publico { display: none; align-items: center; justify-content: center; gap: 10px; margin: 16px auto 0; width: fit-content; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.18); border-radius: 50px; padding: 8px 22px; }
+        .cron-publico.show { display: flex; }
+        .cron-publico .tempo { font-size: 1.7rem; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+        .cron-publico .cron-ponto { width: 11px; height: 11px; border-radius: 50%; background: var(--cor-verde-forte, #06c167); animation: pulsar-ponto-verde 1.2s ease-out infinite; }
+        .cron-publico.pausado .cron-ponto { background: #ffb703; animation: none; }
+        .cron-publico .rotulo { font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; color: var(--cor-azul-claro); font-weight: 700; }
+        .cron-publico.pausado .rotulo { color: #ffb703; }
+        @keyframes pulsar-ponto-verde { 0% { box-shadow: 0 0 0 0 rgba(6,193,103,0.8); } 100% { box-shadow: 0 0 0 10px rgba(6,193,103,0); } }
+
+        /* --- LINHA DO TEMPO --- */
+        .timeline { margin-top: 22px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 16px; display: none; }
+        .timeline.tem { display: block; }
+        .timeline h4 { text-align: center; font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; color: var(--cor-azul-claro); margin-bottom: 14px; }
+        .linha-tempo { position: relative; padding: 4px 0; }
+        .linha-tempo::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.15); transform: translateX(-50%); }
+        .evento { display: grid; grid-template-columns: 1fr 54px 1fr; align-items: center; margin-bottom: 12px; font-size: 0.85rem; }
+        .evento .lado { font-weight: 700; }
+        .evento .lado.esq { text-align: right; padding-right: 8px; }
+        .evento .lado.dir { text-align: left; padding-left: 8px; }
+        .evento .marcador { position: relative; z-index: 2; margin: 0 auto; width: 46px; background: var(--cor-fundo-azul); border: 2px solid var(--cor-verde); border-radius: 50px; text-align: center; font-size: 0.75rem; font-weight: 900; padding: 3px 0; color: #fff; }
+        .evento .marcador::before { content: '⚽ '; font-size: 0.7rem; }
+        .evento small { display: block; font-weight: 400; opacity: 0.7; font-size: 0.7rem; }
+
+        /* --- HISTÓRICO --- */
+        .card-historico { background-color: rgba(0,0,0,0.25); border-radius: 12px; padding: 15px; margin-bottom: 12px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+        .hist-times { display: flex; flex-direction: column; gap: 8px; font-weight: 700; }
+        .hist-times .linha { display: flex; align-items: center; gap: 10px; }
+        .hist-times .linha.vencedor { color: #fff; }
+        .hist-times .linha.vencedor .nome-t::after { content: ' 👑'; font-size: 0.8rem; }
+        .hist-placar { font-weight: 900; font-size: 1.4rem; color: var(--cor-laranja); background: rgba(0,0,0,0.4); padding: 8px 14px; border-radius: 8px; text-align: center; min-width: 84px; }
+        .hist-data { grid-column: 1 / -1; font-size: 0.72rem; color: #9fb7c2; }
+        .hist-autores { grid-column: 1 / -1; font-size: 0.8rem; color: #e0fbfc; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); line-height: 1.5; }
+        .hist-autores strong { color: var(--cor-verde); }
+
+        /* --- CLASSIFICAÇÃO --- */
+        .tabela-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: center; }
+        th, td { padding: 12px 8px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        th { background-color: rgba(0,0,0,0.4); color: var(--cor-laranja); text-transform: uppercase; font-size: 0.8rem; }
+        tr:hover td { background-color: rgba(255,255,255,0.05); }
+        .col-time { text-align: left; font-weight: 700; }
+        .celula-time { display: flex; align-items: center; gap: 10px; }
+        .pos { font-size: 1.2rem; width: 32px; display: inline-block; text-align: center; font-weight: 900; }
+        .destaque-pontos { font-weight: 900; color: var(--cor-verde); font-size: 1.1rem; }
+        tr.medalha-1 td { background: linear-gradient(90deg, rgba(255,215,0,0.2), transparent); }
+        tr.medalha-2 td { background: linear-gradient(90deg, rgba(200,200,215,0.18), transparent); }
+        tr.medalha-3 td { background: linear-gradient(90deg, rgba(205,127,50,0.2), transparent); }
+
+        .artilheiros { margin-top: 30px; }
+        .artilheiros h3 { text-align: center; color: var(--cor-laranja); text-transform: uppercase; font-size: 1.05rem; margin-bottom: 14px; }
+        .art-item { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,0.25); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+        .art-item .rank { font-size: 1.4rem; width: 32px; text-align: center; }
+        .art-item .info { flex: 1; font-weight: 700; }
+        .art-item .info small { display: block; font-weight: 400; opacity: 0.7; font-size: 0.75rem; }
+        .art-item .gols { font-weight: 900; color: var(--cor-verde); font-size: 1.2rem; }
+        .art-item .gols small { font-size: 0.7rem; opacity: 0.8; }
+        .nota { text-align: center; font-size: 0.72rem; opacity: 0.6; margin-top: 8px; }
+        .vazio { text-align: center; color: #ccc; font-size: 0.9rem; }
+
+        .btn-voltar { display: block; text-align: center; margin-top: 30px; color: var(--cor-azul-claro); text-decoration: none; font-size: 0.9rem; }
+
+        /* --- EM BREVE --- */
+        .caixa-em-breve { text-align: center; padding: 44px 20px; background-color: rgba(0,0,0,0.2); border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); }
+        .caixa-em-breve .icone-grande { font-size: 3.2rem; display: inline-block; animation: balancar 2.2s ease-in-out infinite; }
+        @keyframes balancar { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+        .caixa-em-breve h3 { color: var(--cor-azul-claro); margin: 10px 0 8px; text-transform: uppercase; }
+        .caixa-em-breve p { line-height: 1.6; opacity: 0.9; }
+
+        /* --- TIMES --- */
+        .grade-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+        .cartao-time { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 20px 12px; text-align: center; cursor: pointer; transition: transform 0.2s, background 0.2s, border-color 0.2s; color: inherit; font: inherit; }
+        .cartao-time:hover { transform: translateY(-5px); background: rgba(255,255,255,0.1); border-color: var(--cor-laranja); }
+        .cartao-time .escudo { margin: 0 auto 10px; width: 68px; height: 68px; font-size: 1.4rem; }
+        .cartao-time .nome { font-weight: 900; font-size: 1rem; }
+        .cartao-time .qtd { font-size: 0.75rem; opacity: 0.75; margin-top: 4px; }
+
+        .topo-time { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+        .topo-time .escudo { width: 70px; height: 70px; font-size: 1.4rem; }
+        .topo-time h3 { font-size: 1.4rem; text-transform: uppercase; color: #fff; }
+        .topo-time small { display: block; opacity: 0.75; font-size: 0.8rem; margin-top: 2px; }
+        .btn-todos-times { margin-left: auto; background: transparent; border: 2px solid var(--cor-azul-claro); color: var(--cor-azul-claro); padding: 8px 16px; border-radius: 50px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+
+        .grade-figurinhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 22px 16px; padding: 6px 4px 10px; }
+        .figurinha {
+            --cor: var(--cor-laranja); --rot: 0deg;
+            position: relative; background: #fff; color: #0b2a38; border-radius: 14px; padding: 8px 8px 10px; text-align: center;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.45), 0 0 0 2px rgba(255,255,255,0.15);
+            transform: rotate(var(--rot)); transition: transform 0.25s, box-shadow 0.25s;
+            animation: figurinha-entra 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) backwards;
+            overflow: hidden; cursor: pointer;
+        }
+        .figurinha:nth-child(odd) { --rot: -2.2deg; }
+        .figurinha:nth-child(even) { --rot: 2deg; }
+        .figurinha:nth-child(3n) { --rot: 0.6deg; }
+        .figurinha:hover { transform: rotate(0deg) scale(1.07) translateY(-4px); box-shadow: 0 14px 26px rgba(0,0,0,0.55); z-index: 3; }
+        @keyframes figurinha-entra { from { opacity: 0; transform: scale(0.4) rotate(-12deg) translateY(30px); } }
+        .fig-foto { position: relative; aspect-ratio: 3 / 4; border-radius: 8px; border: 3px solid var(--cor); background: linear-gradient(160deg, var(--cor), #0b2a38); overflow: hidden; display: grid; place-items: center; }
+        .fig-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+        .fig-foto .sem-foto { font-size: 3.4rem; opacity: 0.85; }
+        .fig-foto .iniciais { position: absolute; bottom: 6px; right: 8px; font-size: 1.2rem; font-weight: 900; color: rgba(255,255,255,0.55); }
+        .fig-num { position: absolute; top: 6px; left: 6px; z-index: 2; background: var(--cor); color: #fff; font-weight: 900; font-size: 0.7rem; padding: 3px 8px; border-radius: 50px; box-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+        .fig-brilho { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.55) 45%, transparent 60%); transform: translateX(-120%); }
+        .figurinha:hover .fig-brilho { transform: translateX(120%); transition: transform 0.8s ease; }
+        .fig-nome { margin-top: 9px; font-weight: 900; font-size: 0.95rem; text-transform: uppercase; line-height: 1.1; word-break: break-word; }
+        .fig-funcao { display: inline-block; margin-top: 5px; background: var(--cor); color: #fff; font-size: 0.62rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 3px 9px; border-radius: 50px; }
+        .fig-time { margin-top: 6px; font-size: 0.6rem; color: #5a7480; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+
+        /* --- CAÇA ÀS FIGURINHAS --- */
+        .caca-card { max-width: 460px; margin: 10px auto 0; text-align: center; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; padding: 28px 22px; }
+        .caca-card .caca-icone { font-size: 3.2rem; display: inline-block; animation: balancar 2.2s ease-in-out infinite; }
+        .caca-card h3 { color: var(--cor-laranja); text-transform: uppercase; margin: 8px 0 10px; }
+        .caca-card p { line-height: 1.6; font-size: 0.92rem; margin-bottom: 18px; }
+        .caca-botoes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .btn-caca { padding: 14px 24px; border: none; border-radius: 50px; font-weight: 900; font-size: 1rem; cursor: pointer; flex: 1; min-width: 130px; transition: transform 0.2s; }
+        .btn-caca:hover:not(:disabled) { transform: scale(1.04); }
+        .btn-caca:disabled { opacity: 0.6; cursor: wait; }
+        .btn-caca.sim { background: var(--cor-laranja); color: #fff; }
+        .btn-caca.nao { background: transparent; border: 2px solid var(--cor-azul-claro); color: var(--cor-azul-claro); }
+        .caca-input { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.25); color: #fff; font-size: 1.05rem; text-align: center; margin-bottom: 12px; }
+        .caca-input:focus { outline: 2px solid var(--cor-azul-claro); }
+        .caca-msg { min-height: 20px; font-size: 0.85rem; font-weight: 700; margin-bottom: 14px; color: #ff8b94; }
+        .caca-msg.ok { color: var(--cor-verde); }
+
+        .caca-barra { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.85rem; }
+        .caca-barra .quem { font-weight: 700; }
+        .caca-barra .prog { flex: 1; min-width: 120px; display: flex; align-items: center; gap: 8px; font-weight: 900; color: var(--cor-verde); }
+        .caca-barra .prog .trilho { flex: 1; height: 8px; background: rgba(255,255,255,0.15); border-radius: 8px; overflow: hidden; }
+        .caca-barra .prog .trilho i { display: block; height: 100%; background: linear-gradient(90deg, var(--cor-verde), #06c167); transition: width 0.5s; }
+        .caca-barra button { background: transparent; border: 1px solid var(--cor-azul-claro); color: var(--cor-azul-claro); padding: 6px 14px; border-radius: 50px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+        .caca-barra .convite { flex: 1; text-align: center; }
+
+        .figurinha.escondida .fig-foto { filter: grayscale(1) brightness(0.7); }
+        .figurinha.escondida .fig-foto::after, .figurinha.bloqueada .fig-foto::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 4rem; font-weight: 900; color: rgba(255,255,255,0.55); }
+        .figurinha.bloqueada .fig-foto { filter: grayscale(1) brightness(0.55); }
+        .figurinha.bloqueada .fig-foto::after { content: '🔒'; font-size: 2.6rem; }
+        .figurinha.achada { box-shadow: 0 0 0 3px #ffd54a, 0 0 22px rgba(255,213,74,0.7), 0 8px 18px rgba(0,0,0,0.45); }
+        .fig-selo { position: absolute; top: 8px; right: 8px; z-index: 3; font-size: 0.6rem; font-weight: 900; padding: 3px 8px; border-radius: 50px; color: #fff; background: #6b7f89; text-transform: uppercase; letter-spacing: 0.5px; }
+        .figurinha.achada .fig-selo { background: #06c167; }
+        .figurinha.bloqueada .fig-selo { background: #d98e04; }
+
+        .modal-fig { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity 0.25s; padding: 16px; }
+        .modal-fig.show { opacity: 1; pointer-events: auto; }
+        .modal-fig-box { background: var(--cor-fundo-azul); border: 2px solid var(--cor-laranja); border-radius: 18px; padding: 24px 20px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; text-align: center; transform: translateY(16px); transition: transform 0.25s; }
+        .modal-fig.show .modal-fig-box { transform: none; }
+        .modal-fig-box h3 { color: var(--cor-laranja); margin-bottom: 8px; font-size: 1.15rem; }
+        .modal-fig-box p { font-size: 0.88rem; line-height: 1.5; margin-bottom: 14px; }
+        .modal-fig-box .aviso { font-size: 0.75rem; color: #ffd54a; margin: -4px 0 14px; }
+        .opcao-local { display: block; width: 100%; text-align: left; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.2); color: #fff; padding: 14px 16px; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-bottom: 10px; transition: 0.2s; }
+        .opcao-local:hover:not(:disabled) { border-color: var(--cor-laranja); background: rgba(247,127,0,0.18); }
+        .opcao-local:disabled { opacity: 0.55; cursor: wait; }
+        .modal-fig-box .grande { font-size: 3.2rem; margin-bottom: 6px; }
+        .btn-fechar-fig { margin-top: 6px; background: transparent; border: 2px solid var(--cor-azul-claro); color: var(--cor-azul-claro); padding: 10px 22px; border-radius: 50px; font-weight: 700; cursor: pointer; }
+
+        /* --- ÁLBUM DE FIGURINHAS (livro aberto: duas páginas por vez) --- */
+        .livro-area { padding: 14px 0 4px; touch-action: pan-y; }
+        .livro { container-type: inline-size; position: relative; width: 100%; max-width: 800px; margin: 0 auto; aspect-ratio: 1.04 / 1; perspective: 2800px; }
+        @media (min-width: 620px) { .livro { aspect-ratio: 1.22 / 1; } }
+        .miolo { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1s cubic-bezier(0.645, 0.045, 0.355, 1); }
+        .miolo.fechado { transform: translateX(-25%); }
+        .miolo.sem-transicao, .miolo.sem-transicao * { transition: none !important; }
+        .base { position: absolute; top: -1.4cqw; bottom: -1.4cqw; background: linear-gradient(145deg, #0f6a8f, #083a50 60%, #052a3a); border: 2px solid #d4a017; box-shadow: 0 2cqw 4cqw rgba(0,0,0,0.55); transform: translateZ(-6px); }
+        .base.dir { left: 50%; right: -1.4cqw; border-radius: 0 1.6cqw 1.6cqw 0; }
+        .base.esq { left: -1.4cqw; right: 50%; border-radius: 1.6cqw 0 0 1.6cqw; transition: opacity 0.6s; }
+        .miolo.fechado .base.esq { opacity: 0; }
+
+        .folha { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; transform: translateZ(var(--zd, 0px)) rotateY(0deg); transition: transform 1s cubic-bezier(0.645, 0.045, 0.355, 1), z-index 0s linear 1s; pointer-events: none; }
+        .folha.virada { transform: translateZ(var(--ze, 0px)) rotateY(-180deg); transition: transform 1s cubic-bezier(0.645, 0.045, 0.355, 1), z-index 0s linear 0s; }
+        .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; pointer-events: none; }
+        .face.frente { border-radius: 0 1.2cqw 1.2cqw 0; }
+        .face.verso { transform: rotateY(180deg); border-radius: 1.2cqw 0 0 1.2cqw; }
+        .folha.topo-dir .frente, .folha.topo-esq .verso { pointer-events: auto; }
+        .sombra { position: absolute; top: 0; bottom: 0; width: 13cqw; pointer-events: none; z-index: 8; }
+        .frente .sombra { left: 0; background: linear-gradient(90deg, rgba(0,0,0,0.3), rgba(0,0,0,0.08) 38%, transparent); }
+        .verso .sombra { right: 0; background: linear-gradient(270deg, rgba(0,0,0,0.3), rgba(0,0,0,0.08) 38%, transparent); }
+
+        /* PÁGINAS DE MIOLO: campo de futebol ao fundo, faixa colorida e quadros das figurinhas */
+        .pg { position: absolute; inset: 0; display: flex; flex-direction: column; --pp: clamp(7px, 2.6cqw, 22px); padding: 0 var(--pp) var(--pp); color: #0b2a38; overflow: hidden; }
+        .papel-album { --cor: #f77f00; background: #fbfaf5; }
+        .papel-album::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+            background:
+                radial-gradient(circle at 50% 60%, transparent 0 12cqw, color-mix(in srgb, var(--cor) 16%, transparent) 12cqw 12.5cqw, transparent 12.5cqw),
+                linear-gradient(color-mix(in srgb, var(--cor) 16%, transparent), color-mix(in srgb, var(--cor) 16%, transparent)) 0 60% / 100% 0.4cqw no-repeat,
+                radial-gradient(color-mix(in srgb, var(--cor) 10%, transparent) 0.7px, transparent 0.8px) 0 0 / 9px 9px; }
+        .papel-album::after { content: ''; position: absolute; inset: clamp(3px, 1cqw, 9px); border: 1px solid color-mix(in srgb, var(--cor) 32%, transparent); border-radius: clamp(3px, 0.8cqw, 8px); pointer-events: none; }
+        .pg > * { position: relative; z-index: 1; }
+
+        .faixa { display: flex; align-items: center; gap: clamp(4px, 1.4cqw, 12px); margin: 0 calc(-1 * var(--pp)) clamp(8px, 2.4cqw, 18px); padding: clamp(6px, 1.8cqw, 14px) calc(var(--pp) + 2px) clamp(10px, 2.8cqw, 22px); background: var(--cor); color: #fff; clip-path: polygon(0 0, 100% 0, 100% 76%, 94% 100%, 0 100%); text-shadow: 1px 1px 2px rgba(0,0,0,0.3); }
+        .lado-dir .faixa { flex-direction: row-reverse; text-align: right; clip-path: polygon(0 0, 100% 0, 100% 100%, 6% 100%, 0 76%); }
+        .faixa .escudo { width: clamp(20px, 5.6cqw, 42px); height: clamp(20px, 5.6cqw, 42px); font-size: clamp(0.5rem, 1.7cqw, 0.9rem); flex-shrink: 0; }
+        .faixa .escudo:not(.com-logo) { background: #fff !important; color: var(--cor); text-shadow: none; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.12); }
+        .faixa .emoji-badge { font-size: clamp(1rem, 4cqw, 1.9rem); line-height: 1; }
+        .faixa-nome { flex: 1; min-width: 0; font-weight: 900; text-transform: uppercase; font-size: clamp(0.58rem, 2.3cqw, 1.15rem); line-height: 1.05; letter-spacing: 0.5px; word-break: break-word; }
+        .faixa-nome small { display: block; font-weight: 700; font-size: clamp(0.34rem, 1cqw, 0.58rem); letter-spacing: 1.5px; opacity: 0.88; margin-top: 2px; }
+        .faixa-cont { font-weight: 900; font-size: clamp(0.5rem, 1.7cqw, 0.85rem); background: rgba(0,0,0,0.25); padding: 0.15em 0.7em; border-radius: 50px; white-space: nowrap; }
+        .pg-rodape { margin-top: auto; padding-top: 4px; font-size: clamp(0.4rem, 1.2cqw, 0.7rem); font-weight: 800; letter-spacing: 2px; color: color-mix(in srgb, var(--cor) 70%, #000); opacity: 0.7; }
+        .lado-esq .pg-rodape { text-align: left; padding-left: 2px; } .lado-dir .pg-rodape { text-align: right; padding-right: 2px; }
+
+        /* quadro da figurinha (vazio ou colada) */
+        .quadros { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(6px, 2.2cqw, 18px); align-content: start; }
+        .quadro { --cor: #f77f00; position: relative; display: flex; flex-direction: column; cursor: pointer; background: #fff; border: clamp(1px, 0.35cqw, 3px) solid var(--cor); border-radius: clamp(4px, 1.1cqw, 10px); padding: clamp(2px, 0.7cqw, 6px); box-shadow: 0 1px 0 rgba(0,0,0,0.06), 0 3px 8px rgba(0,0,0,0.16); transition: transform 0.2s, box-shadow 0.2s; }
+        .quadro:hover { transform: translateY(-3px) scale(1.03); z-index: 3; }
+        .q-foto { position: relative; aspect-ratio: 3 / 3.6; border-radius: clamp(2px, 0.7cqw, 7px); overflow: hidden; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, var(--cor) 88%, #fff), color-mix(in srgb, var(--cor) 55%, #000)); }
+        .q-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+        .q-sil { position: relative; font-size: clamp(1rem, 5.6cqw, 2.8rem); font-weight: 900; line-height: 1; color: rgba(255,255,255,0.9); }
+        .q-ini { position: absolute; right: 6%; bottom: 3%; font-weight: 900; font-size: clamp(0.5rem, 1.9cqw, 1rem); color: rgba(255,255,255,0.6); }
+        .q-num { position: absolute; top: 4%; left: 5%; z-index: 2; font-weight: 900; font-size: clamp(0.4rem, 1.35cqw, 0.75rem); background: var(--cor); color: #fff; padding: 0.1em 0.55em; border-radius: 50px; box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+        .q-ok { position: absolute; top: 4%; right: 5%; z-index: 2; width: clamp(12px, 3.2cqw, 22px); height: clamp(12px, 3.2cqw, 22px); border-radius: 50%; background: #06c167; color: #fff; display: grid; place-items: center; font-size: clamp(0.45rem, 1.7cqw, 0.9rem); font-weight: 900; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+        .q-placa { margin-top: clamp(2px, 0.6cqw, 5px); background: var(--cor); color: #fff; border-radius: clamp(2px, 0.6cqw, 6px); padding: 0.28em 0.3em; text-align: center; line-height: 1.1; }
+        .q-placa b { display: block; font-size: clamp(0.45rem, 1.5cqw, 0.8rem); text-transform: uppercase; letter-spacing: 0.3px; word-break: break-word; }
+        .q-placa small { display: block; font-size: clamp(0.36rem, 1.05cqw, 0.6rem); opacity: 0.88; margin-top: 1px; }
+        .quadro.escondida .q-foto { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cor) 12%, #fff) 0 7px, color-mix(in srgb, var(--cor) 22%, #fff) 7px 14px); }
+        .quadro.escondida .q-sil { color: color-mix(in srgb, var(--cor) 55%, #fff); animation: pulsar-q 2.4s ease-in-out infinite; }
+        @keyframes pulsar-q { 0%, 100% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.14); opacity: 1; } }
+        .quadro.bloqueada .q-foto { background: repeating-linear-gradient(135deg, #f3e3b5 0 7px, #ecd596 7px 14px); }
+        .quadro.bloqueada { border-color: #d98e04; }
+        .quadro.bloqueada .q-placa { background: #d98e04; }
+        .quadro.achada { box-shadow: 0 0 0 clamp(1px, 0.4cqw, 3px) #ffd54a, 0 0 clamp(6px, 2cqw, 16px) rgba(255,213,74,0.65), 0 3px 8px rgba(0,0,0,0.2); }
+        .holo { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.55) 45%, rgba(255,215,0,0.28) 52%, transparent 66%) 0 0 / 260% 100%; background-position: 130% 0; animation: holo 3.4s ease-in-out infinite; }
+        @keyframes holo { 0% { background-position: 130% 0; } 60%, 100% { background-position: -30% 0; } }
+        .quadro.colando { animation: colar 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) both; z-index: 5; }
+        @keyframes colar { 0% { transform: scale(2.4) rotate(-14deg); opacity: 0; filter: brightness(2); } 55% { opacity: 1; } 100% { transform: scale(1) rotate(0deg); filter: none; } }
+        .vazio-pg { grid-column: 1 / -1; text-align: center; opacity: 0.6; font-size: clamp(0.5rem, 1.6cqw, 0.85rem); }
+
+        /* CAPA */
+        .capa-pg { background: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px) 0 0 / 7px 7px, linear-gradient(145deg, #0f6a8f, #083a50 55%, #052a3a) !important; color: #fff; padding: clamp(6px, 2.2cqw, 18px) clamp(6px, 2.2cqw, 18px) clamp(6px, 2.2cqw, 18px) clamp(12px, 4cqw, 30px); flex-direction: row; }
+        .capa-pg::after { content: ''; position: absolute; top: 0; right: 9%; width: 5cqw; height: 15cqw; background: linear-gradient(90deg, #c1121f, #e63946, #c1121f); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); z-index: 6; box-shadow: 0 4px 6px rgba(0,0,0,0.4); }
+        .capa-moldura { position: relative; flex: 1; border: clamp(2px, 0.6cqw, 4px) solid #d4a017; border-radius: clamp(5px, 1.4cqw, 12px); box-shadow: inset 0 0 0 clamp(2px, 0.8cqw, 6px) rgba(5,42,58,0.9), inset 0 0 0 clamp(3px, 1cqw, 8px) rgba(212,160,23,0.6); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6% 5%; gap: clamp(2px, 0.8cqw, 8px); overflow: hidden; }
+        .capa-canto { position: absolute; font-size: clamp(0.6rem, 2.6cqw, 1.4rem); color: #ffd54a; animation: brilhar 2.4s ease-in-out infinite; }
+        .capa-canto.c1 { top: 3%; left: 5%; } .capa-canto.c2 { top: 3%; right: 5%; animation-delay: 0.6s; }
+        .capa-canto.c3 { bottom: 3%; left: 5%; animation-delay: 1.2s; } .capa-canto.c4 { bottom: 3%; right: 5%; animation-delay: 1.8s; }
+        @keyframes brilhar { 0%, 100% { opacity: 0.35; transform: scale(0.85) rotate(0deg); } 50% { opacity: 1; transform: scale(1.2) rotate(20deg); } }
+        .capa-selo { font-size: clamp(1.6rem, 9cqw, 4rem); filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); animation: balancar 3s ease-in-out infinite; line-height: 1; }
+        .capa-sub { font-size: clamp(0.36rem, 1.25cqw, 0.72rem); letter-spacing: 2px; text-transform: uppercase; color: #8fe3f5; font-weight: 700; }
+        .capa-titulo { font-size: clamp(0.95rem, 6cqw, 2.7rem); line-height: 1.02; font-weight: 900; text-transform: uppercase; background: linear-gradient(110deg, #8a6a1c 10%, #ffe9a0 30%, #c79a2b 50%, #ffe9a0 70%, #8a6a1c 90%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: reflexo 4s linear infinite; margin: 2px 0; }
+        @keyframes reflexo { to { background-position: -220% 0; } }
+        .capa-ano { font-weight: 900; letter-spacing: 0.4em; color: #ffd54a; font-size: clamp(0.5rem, 1.9cqw, 1rem); }
+        .capa-placa { margin-top: 4%; background: linear-gradient(120deg, #8a6a1c, #ffe9a0, #c79a2b); color: #3a2a00; font-weight: 900; padding: 0.4em 1.1em; border-radius: 6px; font-size: clamp(0.5rem, 1.7cqw, 0.9rem); box-shadow: 0 3px 8px rgba(0,0,0,0.4); max-width: 100%; word-break: break-word; }
+        .capa-prog { width: 82%; margin-top: 3%; font-size: clamp(0.42rem, 1.45cqw, 0.78rem); font-weight: 900; color: #ffd54a; }
+        .capa-prog .trilho { height: clamp(4px, 1.2cqw, 8px); background: rgba(255,255,255,0.18); border-radius: 8px; overflow: hidden; margin-top: 4px; }
+        .capa-prog .trilho i { display: block; height: 100%; background: linear-gradient(90deg, #ffd54a, #f77f00); }
+        .capa-abrir { margin-top: 4%; background: var(--cor-laranja); color: #fff; border: none; padding: 0.7em 1.6em; border-radius: 50px; font-weight: 900; font-size: clamp(0.5rem, 1.9cqw, 1rem); cursor: pointer; box-shadow: 0 4px 0 #b85f00; animation: pulsar-botao 1.8s ease-in-out infinite; }
+        .capa-abrir:active { transform: translateY(3px); box-shadow: 0 1px 0 #b85f00; }
+        @keyframes pulsar-botao { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+        /* páginas de apoio: como jogar, sumário e final */
+        .passos { list-style: none; display: flex; flex-direction: column; gap: clamp(5px, 1.6cqw, 14px); margin: 0; padding: 0; }
+        .passos li { display: flex; align-items: center; gap: clamp(5px, 1.6cqw, 12px); font-size: clamp(0.46rem, 1.6cqw, 0.88rem); font-weight: 700; line-height: 1.25; }
+        .passos li b { flex-shrink: 0; width: clamp(14px, 4.2cqw, 30px); height: clamp(14px, 4.2cqw, 30px); border-radius: 50%; background: var(--cor); color: #fff; display: grid; place-items: center; font-size: clamp(0.5rem, 1.8cqw, 0.95rem); }
+        .aviso-regra { margin-top: clamp(6px, 2cqw, 16px); background: rgba(255,183,3,0.2); border: 1px solid #e0a000; border-radius: clamp(4px, 1.2cqw, 10px); padding: 0.6em 0.8em; font-size: clamp(0.42rem, 1.4cqw, 0.78rem); font-weight: 700; line-height: 1.35; }
+        .sum-item { display: flex; align-items: center; gap: clamp(4px, 1.3cqw, 10px); width: 100%; background: #fff; border: 1px solid color-mix(in srgb, var(--c, #888) 45%, transparent); border-left: clamp(3px, 0.9cqw, 7px) solid var(--c, #888); border-radius: clamp(4px, 1cqw, 9px); padding: clamp(3px, 1cqw, 8px) clamp(4px, 1.3cqw, 10px); margin-bottom: clamp(4px, 1.3cqw, 10px); cursor: pointer; text-align: left; font-family: inherit; color: inherit; transition: transform 0.15s; }
+        .sum-item:hover { transform: translateX(3px); }
+        .sum-item .escudo { width: clamp(16px, 4.4cqw, 32px); height: clamp(16px, 4.4cqw, 32px); font-size: clamp(0.42rem, 1.4cqw, 0.75rem); flex-shrink: 0; }
+        .sum-item .emoji-badge { font-size: clamp(0.9rem, 3.6cqw, 1.6rem); }
+        .sum-nome { flex: 1; min-width: 0; font-weight: 900; text-transform: uppercase; font-size: clamp(0.44rem, 1.55cqw, 0.85rem); line-height: 1.1; }
+        .sum-nome .trilho { height: clamp(3px, 0.9cqw, 6px); background: rgba(11,79,108,0.15); border-radius: 6px; overflow: hidden; margin-top: 3px; }
+        .sum-nome .trilho i { display: block; height: 100%; background: var(--c, #00a896); }
+        .sum-qtd { font-weight: 900; font-size: clamp(0.44rem, 1.5cqw, 0.8rem); color: #0b4f6c; }
+        .fim-conteudo { display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(3px, 1cqw, 9px); }
+        .fim-conteudo .trofeu { font-size: clamp(1.6rem, 8cqw, 3.6rem); line-height: 1; animation: balancar 2.4s ease-in-out infinite; }
+        .fim-conteudo h3 { color: #0b4f6c; text-transform: uppercase; font-size: clamp(0.6rem, 2.4cqw, 1.2rem); }
+        .fim-conteudo p { font-size: clamp(0.44rem, 1.5cqw, 0.85rem); line-height: 1.4; }
+        .btn-sair-album { background: transparent; border: 2px solid #0b4f6c; color: #0b4f6c; padding: 0.55em 1.4em; border-radius: 50px; font-weight: 700; cursor: pointer; font-size: clamp(0.44rem, 1.5cqw, 0.85rem); }
+        .contracapa { background: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px) 0 0 / 7px 7px, linear-gradient(145deg, #0f6a8f, #083a50 55%, #052a3a) !important; display: grid; place-items: center; }
+        .contracapa span { font-size: clamp(1.4rem, 8cqw, 3.4rem); opacity: 0.35; filter: grayscale(0.3); }
+
+        /* navegação */
+        .album-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 22px; }
+        .album-seta { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--cor-azul-claro); background: rgba(0,0,0,0.25); color: var(--cor-azul-claro); font-size: 1.1rem; font-weight: 900; cursor: pointer; transition: 0.2s; }
+        .album-seta:hover:not(:disabled) { background: var(--cor-azul-claro); color: var(--cor-fundo-azul); }
+        .album-seta:disabled { opacity: 0.3; cursor: default; }
+        .album-pontos { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 240px; }
+        .album-pontos button { width: 11px; height: 11px; padding: 0; border-radius: 50%; border: none; background: rgba(255,255,255,0.3); cursor: pointer; transition: 0.3s; }
+        .album-pontos button.atual { background: var(--cor-laranja); width: 26px; border-radius: 11px; }
+        .album-dica { text-align: center; font-size: 0.75rem; opacity: 0.7; margin-top: 12px; }
+        @media (prefers-reduced-motion: reduce) {
+            .miolo, .folha, .folha.virada { transition: opacity 0.3s !important; }
+            .capa-canto, .capa-selo, .capa-titulo, .capa-abrir, .fim-conteudo .trofeu, .holo, .quadro.escondida .q-sil { animation: none !important; }
+        }
+
+        /* --- MURAL --- */
+        .mural-sub { text-align: center; opacity: 0.85; font-size: 0.85rem; margin: -8px 0 18px; line-height: 1.5; }
+        .mural-card { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+        .mural-card h3 { color: var(--cor-laranja); text-transform: uppercase; font-size: 0.95rem; margin-bottom: 12px; }
+        .mural-texto { width: 100%; margin-top: 12px; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.25); color: #fff; font-size: 0.95rem; resize: none; font-family: inherit; }
+        .mural-texto:focus, .novo-coment input:focus { outline: 2px solid var(--cor-azul-claro); }
+        .mural-regras { font-size: 0.72rem; opacity: 0.8; margin: 10px 0; line-height: 1.5; }
+        .mural-progresso { height: 8px; background: rgba(255,255,255,0.15); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+        .mural-progresso i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cor-verde), #06c167); }
+        .mural-progresso.indeterminado i { width: 40%; animation: vaivem 1.1s ease-in-out infinite alternate; }
+        @keyframes vaivem { from { margin-left: 0; } to { margin-left: 60%; } }
+
+        .post { background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; margin-bottom: 18px; overflow: hidden; animation: entrar 0.4s ease; }
+        .post-topo { display: flex; align-items: center; gap: 10px; padding: 12px 14px; position: relative; }
+        .avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 0.85rem; color: #fff; flex-shrink: 0; text-shadow: 1px 1px 2px rgba(0,0,0,0.4); }
+        .post-quem { flex: 1; min-width: 0; line-height: 1.2; }
+        .post-quem strong { display: block; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .post-quem small { opacity: 0.65; font-size: 0.72rem; }
+        .post-menu { background: transparent; border: none; color: #fff; font-size: 1.4rem; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+        .post-menu-lista { position: absolute; top: 46px; right: 10px; z-index: 5; background: var(--cor-fundo-azul); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 6px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); display: none; }
+        .post-menu-lista.show { display: block; }
+        .post-menu-lista button { display: block; width: 100%; background: transparent; border: none; color: #fff; padding: 10px 16px; text-align: left; font-size: 0.85rem; font-weight: 700; cursor: pointer; border-radius: 8px; white-space: nowrap; }
+        .post-menu-lista button:hover { background: rgba(255,255,255,0.12); }
+        .post-pendente { background: rgba(255,183,3,0.18); color: #ffd54a; font-size: 0.78rem; font-weight: 700; padding: 8px 14px; }
+        .post-midia { background: #000; position: relative; text-align: center; }
+        .post-midia img { display: block; width: 100%; max-height: 520px; object-fit: contain; cursor: zoom-in; background: #000; }
+        .post-video { position: relative; aspect-ratio: 16 / 10; cursor: pointer; background: #111 center / cover no-repeat; display: grid; place-items: center; }
+        .post-video .play { width: 64px; height: 64px; border-radius: 50%; background: rgba(0,0,0,0.6); border: 3px solid #fff; display: grid; place-items: center; font-size: 1.6rem; color: #fff; padding-left: 5px; }
+        .post-midia iframe { display: block; width: 100%; aspect-ratio: 16 / 10; border: 0; }
+        .post-legenda { padding: 12px 14px 4px; font-size: 0.92rem; line-height: 1.45; word-break: break-word; }
+        .post-legenda strong { margin-right: 6px; }
+        .post-acoes { display: flex; gap: 8px; padding: 8px 10px 10px; }
+        .post-acoes button { background: rgba(255,255,255,0.08); border: none; color: #fff; padding: 9px 16px; border-radius: 50px; font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: 0.2s; }
+        .post-acoes button:hover { background: rgba(255,255,255,0.16); }
+        .post-acoes button.curtido { background: rgba(230,57,70,0.25); color: #ff8b94; }
+        .post-comentarios { display: none; border-top: 1px solid rgba(255,255,255,0.1); padding: 12px 14px; }
+        .post-comentarios.show { display: block; }
+        .coment { font-size: 0.85rem; line-height: 1.4; margin-bottom: 8px; word-break: break-word; }
+        .coment strong { margin-right: 6px; color: var(--cor-azul-claro); }
+        .coment small { opacity: 0.55; font-size: 0.68rem; margin-left: 6px; }
+        .coment-vazio { font-size: 0.8rem; opacity: 0.6; margin-bottom: 8px; }
+        .novo-coment { display: flex; gap: 8px; margin-top: 8px; }
+        .novo-coment input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.25); color: #fff; font-size: 0.9rem; }
+        .novo-coment button { background: var(--cor-laranja); border: none; color: #fff; font-weight: 900; padding: 0 18px; border-radius: 50px; cursor: pointer; }
+        .novo-coment .aviso-login { font-size: 0.78rem; opacity: 0.75; }
+        #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: none; align-items: center; justify-content: center; z-index: 10003; padding: 12px; cursor: zoom-out; }
+        #lightbox.show { display: flex; }
+        #lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+
+        /* --- MURAL: câmera, carrossel e emojis --- */
+        .mural-acoes-midia { display: flex; gap: 10px; }
+        .mural-acoes-midia .btn-caca { flex: 1; min-width: 0; padding: 13px 10px; font-size: 0.9rem; }
+        .mural-miniaturas { margin-top: 12px; }
+        .mini-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 2px; }
+        .mini-item { position: relative; flex: 0 0 auto; width: 86px; height: 86px; border-radius: 10px; overflow: hidden; background: #000; }
+        .mini-item img, .mini-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .mini-item .rm { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,0.75); color: #fff; cursor: pointer; font-size: 0.7rem; }
+        .mini-item .ordem { position: absolute; left: 4px; bottom: 4px; background: rgba(0,0,0,0.65); color: #fff; font-size: 0.65rem; font-weight: 800; padding: 1px 7px; border-radius: 50px; }
+        .mini-video { width: 100%; max-height: 260px; border-radius: 12px; background: #000; }
+        .mini-info { font-size: 0.75rem; opacity: 0.8; margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+        .mini-info button { background: transparent; border: 1px solid #ff8b94; color: #ff8b94; border-radius: 50px; padding: 4px 12px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+        .legenda-linha { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; }
+        .legenda-linha .mural-texto { margin-top: 0; flex: 1; min-width: 0; }
+        .btn-emoji { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,0.14); font-size: 1.3rem; cursor: pointer; transition: 0.2s; }
+        .btn-emoji:hover { background: rgba(255,255,255,0.26); }
+        #emoji-pop { position: fixed; z-index: 10006; display: none; width: min(300px, 92vw); max-height: 230px; overflow-y: auto; background: var(--cor-fundo-azul); border: 1px solid rgba(255,255,255,0.3); border-radius: 14px; padding: 8px; box-shadow: 0 10px 26px rgba(0,0,0,0.55); }
+        #emoji-pop.show { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+        #emoji-pop button { background: transparent; border: none; font-size: 1.35rem; padding: 5px 0; border-radius: 8px; cursor: pointer; }
+        #emoji-pop button:hover { background: rgba(255,255,255,0.16); }
+        .novo-coment .btn-emoji { width: 38px; height: 38px; font-size: 1.15rem; }
+
+        #camera-modal { position: fixed; inset: 0; z-index: 10004; background: #000; display: none; }
+        #camera-modal.show { display: block; }
+        .camera-box { position: absolute; inset: 0; }
+        #camera-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+        .camera-topo { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 14px; background: linear-gradient(rgba(0,0,0,0.65), transparent); }
+        .camera-topo button { width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,0.22); color: #fff; font-size: 1.15rem; cursor: pointer; }
+        #camera-tempo { display: none; color: #fff; font-weight: 900; font-variant-numeric: tabular-nums; border-radius: 50px; padding: 6px 14px; background: #e63946; }
+        #camera-tempo.rec { display: block; animation: pulsar-rec 1s ease-in-out infinite; }
+        @keyframes pulsar-rec { 50% { opacity: 0.6; } }
+        .camera-base { position: absolute; bottom: 0; left: 0; right: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 16px calc(18px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(0,0,0,0.78)); }
+        .camera-aviso { color: #fff; font-size: 0.76rem; opacity: 0.9; text-align: center; }
+        .camera-modos { display: flex; gap: 6px; background: rgba(255,255,255,0.16); border-radius: 50px; padding: 4px; }
+        .camera-modos button { border: none; background: transparent; color: #fff; font-weight: 800; padding: 8px 20px; border-radius: 50px; cursor: pointer; }
+        .camera-modos button.ativo { background: #fff; color: #000; }
+        .camera-linha { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 420px; }
+        .camera-linha .lado { width: 104px; color: #fff; font-weight: 800; font-size: 0.9rem; }
+        .camera-linha .lado.dir { text-align: right; }
+        .disparo { position: relative; width: 76px; height: 76px; border-radius: 50%; border: 5px solid #fff; background: rgba(255,255,255,0.18); cursor: pointer; flex-shrink: 0; }
+        .disparo::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: #fff; transition: all 0.15s; }
+        .disparo.video::after { background: #e63946; }
+        .disparo.gravando::after { inset: 20px; border-radius: 8px; background: #e63946; }
+        #camera-concluir { display: none; background: var(--cor-laranja); color: #fff; border: none; padding: 10px 14px; border-radius: 50px; font-weight: 900; cursor: pointer; font-size: 0.82rem; }
+        .camera-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 4; }
+        .camera-flash.on { animation: flash-cam 0.28s ease-out; }
+        @keyframes flash-cam { from { opacity: 0.9; } to { opacity: 0; } }
+
+        .carrossel { position: relative; background: #000; }
+        .car-trilha { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .car-trilha::-webkit-scrollbar { display: none; }
+        .car-trilha img { flex: 0 0 100%; width: 100%; max-height: 520px; object-fit: contain; scroll-snap-align: center; cursor: zoom-in; background: #000; }
+        .car-seta { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; border: none; background: rgba(0,0,0,0.55); color: #fff; font-size: 1.3rem; cursor: pointer; display: none; z-index: 2; }
+        .car-seta.esq { left: 8px; } .car-seta.dir { right: 8px; }
+        @media (hover: hover) { .carrossel:hover .car-seta { display: block; } }
+        .car-cont { position: absolute; top: 10px; right: 10px; z-index: 2; background: rgba(0,0,0,0.62); color: #fff; font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 50px; }
+        .car-pontos { position: absolute; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; z-index: 2; pointer-events: none; }
+        .car-pontos i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.45); }
+        .car-pontos i.atual { background: #fff; }
+
+        /* --- ANIMAÇÃO DE GOL (com figurinha) --- */
+        #overlay-gol { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, rgba(11,79,108,0.88), rgba(0,0,0,0.92)); display: flex; justify-content: center; align-items: center; z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.3s ease-in-out; overflow: hidden; cursor: pointer; }
+        #overlay-gol.show { opacity: 1; pointer-events: auto; }
+        .gol-raios { position: absolute; top: 50%; left: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; background: repeating-conic-gradient(from 0deg, rgba(247,127,0,0.22) 0deg 10deg, transparent 10deg 20deg); animation: girar-raios 14s linear infinite; pointer-events: none; -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 45%); mask-image: radial-gradient(circle, #000 0%, transparent 45%); }
+        @keyframes girar-raios { to { transform: rotate(360deg); } }
+        .gol-conteudo { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 16px; text-align: center; }
+        .texto-gol { font-size: clamp(3.4rem, 17vw, 6.5rem); font-weight: 900; line-height: 1; color: var(--cor-laranja); text-transform: uppercase; letter-spacing: 4px; text-shadow: 0 0 20px rgba(247, 127, 0, 0.8), 0 0 40px rgba(247, 127, 0, 0.6), 4px 4px 0 rgba(0,0,0,0.5); transform: scale(0.4); opacity: 0; }
+        #overlay-gol.show .texto-gol { animation: gol-texto 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.1s forwards, pulsar 1.4s ease-in-out 0.8s infinite; }
+        @keyframes gol-texto { to { transform: scale(1); opacity: 1; } }
+        @keyframes pulsar { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+        .gol-palco { perspective: 900px; min-height: 120px; }
+        .figurinha.gigante { --rot: 0deg; width: min(58vw, 230px); padding: 10px 10px 12px; cursor: default; box-shadow: 0 0 0 4px #fff, 0 0 40px rgba(247,127,0,0.8), 0 20px 40px rgba(0,0,0,0.6); animation: gol-entra 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards, comemorar 0.9s ease-in-out 1.2s infinite; }
+        .figurinha.gigante:hover { transform: none; box-shadow: 0 0 0 4px #fff, 0 0 40px rgba(247,127,0,0.8), 0 20px 40px rgba(0,0,0,0.6); }
+        .figurinha.gigante .fig-nome { font-size: 1.3rem; }
+        .figurinha.gigante .fig-funcao { font-size: 0.72rem; }
+        .figurinha.gigante .fig-brilho { animation: brilho-gol 1.6s ease-in-out 1.1s infinite; }
+        @keyframes gol-entra {
+            0%   { transform: translateY(110vh) rotateY(900deg) rotateZ(-28deg) scale(0.3); opacity: 0; }
+            55%  { transform: translateY(-26px) rotateY(0deg) rotateZ(6deg) scale(1.2); opacity: 1; }
+            75%  { transform: translateY(8px) rotateZ(-3deg) scale(0.96); }
+            100% { transform: translateY(0) rotateY(0deg) rotateZ(0deg) scale(1); opacity: 1; }
+        }
+        @keyframes comemorar { 0%, 100% { transform: translateY(0) rotate(0deg) scale(1); } 25% { transform: translateY(-14px) rotate(-3deg) scale(1.04); } 75% { transform: translateY(-14px) rotate(3deg) scale(1.04); } }
+        @keyframes brilho-gol { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
+
+        .autor-gol-animacao { font-size: clamp(1rem, 4.5vw, 1.5rem); font-weight: 700; color: white; text-transform: uppercase; text-shadow: 2px 2px 4px #000; line-height: 1.3; }
+        .autor-gol-animacao small { display: block; font-size: 0.7em; letter-spacing: 2px; color: var(--cor-azul-claro); margin-top: 2px; }
+        .gol-dica { font-size: 0.65rem; opacity: 0.5; letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; }
+        @media (prefers-reduced-motion: reduce) {
+            .gol-raios, .figurinha.gigante, #overlay-gol.show .texto-gol { animation: none !important; }
+            .texto-gol { opacity: 1; transform: none; }
+        }
+
+        /* --- OVERLAY DE TRANSIÇÃO --- */
+        .transicao-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--cor-laranja); z-index: 99999; transform: translateY(100%); transition: transform 0.6s cubic-bezier(0.77, 0, 0.175, 1); display: flex; justify-content: center; align-items: center; }
+        .transicao-overlay.ativa { transform: translateY(0); }
+        .transicao-overlay::after { content: "⚽"; font-size: 5rem; animation: girar 1s linear infinite; }
+        @keyframes girar { 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 520px) {
+            .conteudo-aba { padding: 20px 14px; }
+            .placar-numeros { font-size: 2rem; padding: 6px 14px; gap: 10px; }
+            .escudo { width: 46px; height: 46px; font-size: 1rem; }
+            .time-nome { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="transicao-overlay" id="overlay"></div>
+
+    <!-- OVERLAY DE GOL -->
+    <div id="overlay-gol" onclick="fecharGol()">
+        <div class="gol-raios"></div>
+        <div class="gol-conteudo">
+            <div class="texto-gol">GOL!</div>
+            <div class="gol-palco" id="gol-palco"></div>
+            <div class="autor-gol-animacao" id="autor-animacao"></div>
+            <div class="gol-dica">Toque para fechar</div>
+        </div>
+    </div>
+
+    <div class="topo">
+        <div class="mini">Copa Stockler da Solidariedade</div>
+        <h1>Área do Espectador</h1>
+    </div>
+
+    <div class="abas">
+        <button class="aba-btn ativo" onclick="abrirAba('horarios', this)">Placar ao Vivo</button>
+        <button class="aba-btn" onclick="abrirAba('tabela-jogos', this)">Tabela de Jogos</button>
+        <button class="aba-btn" onclick="abrirAba('classificacao', this)">Classificação</button>
+        <button class="aba-btn" onclick="abrirAba('times', this)">Times</button>
+        <button class="aba-btn" onclick="abrirAba('mural', this)">Mural 📸</button>
+    </div>
+
+    <!-- ABA PLACAR E HISTÓRICO -->
+    <div id="horarios" class="conteudo-aba ativo">
+        <h2>Jogo Atual</h2>
+        <div class="atualizado carregando" id="atualizado"><div class="giro"></div><span id="txt-atualizado">Buscando dados...</span></div>
+
+        <div class="card-placar" id="card-placar">
+            <div class="card-header">
+                <span>Partida Atual</span>
+                <span class="selo-status" id="info-status"><span class="ponto"></span><span id="txt-status">Carregando</span></span>
+            </div>
+            <div class="placar-linha">
+                <div class="time-bloco"><div class="escudo" id="escudo-a">A</div><div class="time-nome" id="nome-time-a">Time A</div></div>
+                <div class="placar-numeros"><span id="gols-time-a">0</span><span class="sep">x</span><span id="gols-time-b">0</span></div>
+                <div class="time-bloco"><div class="escudo" id="escudo-b">B</div><div class="time-nome" id="nome-time-b">Time B</div></div>
+            </div>
+
+            <div class="cron-publico" id="cron-publico">
+                <span class="cron-ponto"></span>
+                <span class="tempo" id="cron-tempo-pub">00:00</span>
+                <span class="rotulo" id="cron-rotulo-pub">Tempo de jogo</span>
+            </div>
+
+            <div class="timeline" id="timeline">
+                <h4>Linha do tempo</h4>
+                <div class="linha-tempo" id="linha-tempo"></div>
+            </div>
+        </div>
+
+        <h2 style="margin-top: 40px; font-size: 1.2rem;">Jogos Anteriores</h2>
+        <div id="lista-historico">
+            <p class="vazio">Nenhum jogo encerrado ainda.</p>
+        </div>
+    </div>
+
+    <!-- ABA CLASSIFICAÇÃO -->
+    <div id="classificacao" class="conteudo-aba">
+        <h2>Tabela de Classificação</h2>
+        <div class="tabela-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="col-time">Time</th>
+                        <th title="Pontos">P</th>
+                        <th title="Jogos">J</th>
+                        <th title="Vitórias">V</th>
+                        <th title="Empates">E</th>
+                        <th title="Derrotas">D</th>
+                        <th title="Gols Pró">GP</th>
+                        <th title="Gols Contra">GC</th>
+                        <th title="Saldo de Gols">SG</th>
+                    </tr>
+                </thead>
+                <tbody id="corpo-tabela">
+                    <tr><td colspan="9" class="vazio">Carregando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="artilheiros">
+            <h3>👟 Artilharia da Copa</h3>
+            <div id="lista-artilheiros"><p class="vazio">Nenhum gol registrado ainda.</p></div>
+            <div class="nota">Considera os jogos encerrados e o jogo em andamento.</div>
+        </div>
+    </div>
+
+    <!-- ABA TABELA DE JOGOS -->
+    <div id="tabela-jogos" class="conteudo-aba">
+        <h2>Tabela de Jogos</h2>
+        <div class="caixa-em-breve">
+            <div class="icone-grande">🗓️</div>
+            <h3>Em Breve!</h3>
+            <p>A tabela completa de horários e quadras será divulgada em breve.</p>
+        </div>
+    </div>
+
+    <!-- ABA TIMES -->
+    <div id="times" class="conteudo-aba">
+        <!-- PERGUNTA: participar da caça? -->
+        <div id="caca-pergunta" class="caca-card" style="display:none;">
+            <div class="caca-icone">🎴</div>
+            <h3>Caça às Figurinhas</h3>
+            <p>As figurinhas dos jogadores estão escondidas pela escola! Encontre cada uma, diga onde ela estava e complete o seu álbum. Quer participar?</p>
+            <div class="caca-botoes">
+                <button type="button" class="btn-caca sim" onclick="responderParticipar(true)">Sim, quero!</button>
+                <button type="button" class="btn-caca nao" onclick="responderParticipar(false)">Agora não</button>
+            </div>
+        </div>
+
+        <!-- LOGIN BÁSICO -->
+        <div id="caca-login" class="caca-card" style="display:none;">
+            <h3>🎴 Entre para salvar seu progresso</h3>
+            <p>Escolha um <strong>nome de usuário</strong> e um <strong>PIN de 4 dígitos</strong>. Se o nome ainda não existir, a conta é criada na hora. Anote o PIN: ele não pode ser recuperado.</p>
+            <input type="text" id="caca-usuario" class="caca-input" placeholder="Nome de usuário" maxlength="20" autocomplete="username">
+            <input type="password" id="caca-pin" class="caca-input" placeholder="PIN (4 dígitos)" maxlength="4" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter') entrarCaca()">
+            <div class="caca-msg" id="caca-msg"></div>
+            <div class="caca-botoes">
+                <button type="button" class="btn-caca sim" id="btn-caca-entrar" onclick="entrarCaca()">Entrar / Criar conta</button>
+                <button type="button" class="btn-caca nao" onclick="responderParticipar(false)">Voltar</button>
+            </div>
+        </div>
+
+        <!-- ÁLBUM (modo caça) -->
+        <div id="album" class="album" style="display:none;">
+            <div class="caca-barra" id="album-topo"></div>
+            <div class="livro-area" id="livro-area"><div class="livro" id="livro"></div></div>
+            <div class="album-nav">
+                <button type="button" class="album-seta" id="album-ant" onclick="albumIr(-1)" aria-label="Página anterior">◀</button>
+                <div class="album-pontos" id="album-pontos"></div>
+                <button type="button" class="album-seta" id="album-prox" onclick="albumIr(1)" aria-label="Próxima página">▶</button>
+            </div>
+            <div class="album-dica">Toque em um espaço do álbum para registrar onde você encontrou a figurinha.</div>
+        </div>
+
+        <div id="times-lista">
+            <h2>Times</h2>
+            <div class="caca-barra" id="caca-barra" style="display:none;"></div>
+            <p id="times-dica" style="text-align:center; opacity:0.8; font-size:0.85rem; margin: 0 0 20px;">Toque em um time para ver as figurinhas dos jogadores.</p>
+            <div class="grade-times" id="grade-times"></div>
+        </div>
+
+        <div id="times-detalhe" style="display:none;">
+            <div class="topo-time">
+                <div id="detalhe-escudo"></div>
+                <div><h3 id="detalhe-nome"></h3><small id="detalhe-qtd"></small></div>
+                <button class="btn-todos-times" onclick="voltarParaTimes()">← Todos os times</button>
+            </div>
+            <div class="grade-figurinhas" id="grade-figurinhas"></div>
+        </div>
+    </div>
+
+    <!-- ABA MURAL -->
+    <div id="mural" class="conteudo-aba">
+        <h2>Mural do Evento</h2>
+        <p class="mural-sub">Compartilhe fotos e vídeos do evento em tempo real. Conteúdo impróprio, palavrões e links são bloqueados.</p>
+
+        <!-- ENTRAR -->
+        <div id="mural-login" class="caca-card" style="display:none;">
+            <h3>📸 Entre para participar</h3>
+            <p>Use o mesmo <strong>nome de usuário e PIN</strong> da caça às figurinhas. Conta nova? É só escolher um nome e um PIN de 4 dígitos: a conta é criada na hora.</p>
+            <input type="text" id="mural-usuario" class="caca-input" placeholder="Nome de usuário" maxlength="20" autocomplete="username">
+            <input type="password" id="mural-pin" class="caca-input" placeholder="PIN (4 dígitos)" maxlength="4" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter') entrarMural()">
+            <div class="caca-msg" id="mural-msg"></div>
+            <button type="button" class="btn-caca sim" id="btn-mural-entrar" onclick="entrarMural()">Entrar / Criar conta</button>
+        </div>
+
+        <!-- BARRA (logado) -->
+        <div class="caca-barra" id="mural-barra" style="display:none;"></div>
+
+        <!-- NOVA PUBLICAÇÃO -->
+        <div id="mural-composer" class="mural-card" style="display:none;">
+            <h3>Nova publicação</h3>
+            <input type="file" id="mural-arquivo" accept="image/*,video/*" multiple hidden>
+            <div class="mural-acoes-midia">
+                <button type="button" class="btn-caca sim" onclick="abrirCamera()">📸 Abrir câmera</button>
+                <button type="button" class="btn-caca nao" onclick="document.getElementById('mural-arquivo').click()">🖼️ Galeria</button>
+            </div>
+            <div id="mural-miniaturas" class="mural-miniaturas"></div>
+            <div class="legenda-linha">
+                <textarea id="mural-legenda" class="mural-texto" maxlength="140" rows="2" placeholder="Escreva uma legenda (opcional)"></textarea>
+                <button type="button" class="btn-emoji" id="btn-emoji-legenda" title="Emojis" onclick="abrirEmoji(document.getElementById('mural-legenda'), this)">😊</button>
+            </div>
+            <div class="mural-regras">🚫 Nada de conteúdo impróprio, palavrões ou links. Até 6 fotos (carrossel) ou 1 vídeo de até 30 s. Publicações denunciadas são analisadas e podem ser removidas.</div>
+            <div class="mural-progresso" id="mural-progresso" style="display:none;"><i></i></div>
+            <div class="caca-msg" id="mural-erro"></div>
+            <div class="caca-botoes">
+                <button type="button" class="btn-caca sim" id="btn-mural-publicar" onclick="publicarMural()" disabled>Publicar</button>
+                <button type="button" class="btn-caca nao" onclick="fecharComposer()">Cancelar</button>
+            </div>
+        </div>
+
+        <div id="mural-vazio" class="vazio" style="display:none; padding: 30px 10px;">Seja o primeiro a postar! 📸</div>
+        <div id="mural-feed"></div>
+    </div>
+
+    <!-- CÂMERA DENTRO DA PÁGINA -->
+    <div id="camera-modal">
+        <div class="camera-box">
+            <video id="camera-video" playsinline muted autoplay></video>
+            <div class="camera-flash" id="camera-flash"></div>
+            <div class="camera-topo">
+                <button type="button" onclick="fecharCamera()" aria-label="Fechar câmera">✕</button>
+                <span id="camera-tempo">00:00</span>
+                <button type="button" onclick="virarCamera()" aria-label="Virar câmera">🔄</button>
+            </div>
+            <div class="camera-base">
+                <div class="camera-aviso" id="camera-aviso">Toque no botão para fotografar. Você pode tirar até 6 fotos.</div>
+                <div class="camera-modos">
+                    <button type="button" id="modo-foto" class="ativo" onclick="trocarModoCamera('foto')">Foto</button>
+                    <button type="button" id="modo-video" onclick="trocarModoCamera('video')">Vídeo</button>
+                </div>
+                <div class="camera-linha">
+                    <div class="lado" id="camera-contagem">0/6</div>
+                    <button type="button" class="disparo" id="camera-disparo" onclick="disparar()" aria-label="Disparar"></button>
+                    <div class="lado dir"><button type="button" id="camera-concluir" onclick="fecharCamera()">Concluir ✔</button></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="emoji-pop"></div>
+
+    <div id="lightbox" onclick="this.classList.remove('show')"><img alt="Foto ampliada"></div>
+
+    <!-- MODAL: ONDE VOCÊ ENCONTROU A FIGURINHA? -->
+    <div class="modal-fig" id="modal-fig" onclick="if (event.target === this) fecharModalFig()">
+        <div class="modal-fig-box" id="modal-fig-box"></div>
+    </div>
+
+    <a href="index.html" class="btn-voltar">← Voltar para o início</a>
+
+    <script>
+        const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzWwokpztu_aaU2LtsCOAhUTBEQlTxrYCSdS2HY2mf-fJF8CGN9r0CTRzia6z5SFUXW/exec';
+        const INTERVALO_MS = 5000;
+        // Enquanto for true, a aba Times usa os times fictícios abaixo. Quando for usar as inscrições reais, mude para false.
+        const USAR_TIMES_FICTICIOS = true;
+        const TIMES_FICTICIOS = {
+            "Os Feras":  [{ nome: "João Silva" }, { nome: "Pedro Alves" }, { nome: "Lucas Souza" }, { nome: "Mateus Lima" }, { nome: "Gustavo Barros" }, { nome: "Davi Moreira" }, { nome: "Enzo Carvalho" }, { nome: "Arthur Gomes" }],
+            "Galáticos": [{ nome: "Rafael Costa" }, { nome: "Bruno Rocha" }, { nome: "Diego Martins" }, { nome: "Felipe Dias" }, { nome: "Murilo Ferreira" }, { nome: "Otávio Ribeiro" }, { nome: "Samuel Araújo" }, { nome: "Nicolas Batista" }],
+            "Meteoros":  [{ nome: "Gabriel Nunes" }, { nome: "Thiago Pires" }, { nome: "André Melo" }, { nome: "Caio Ramos" }, { nome: "Igor Cardoso" }, { nome: "Renan Moura" }, { nome: "Vitor Azevedo" }, { nome: "Leandro Freitas" }],
+            "Trovões":   [{ nome: "Vinícius Cruz" }, { nome: "Leonardo Reis" }, { nome: "Rodrigo Teixeira" }, { nome: "Henrique Lopes" }, { nome: "Eduardo Campos" }, { nome: "Fábio Monteiro" }, { nome: "Gael Rezende" }, { nome: "Heitor Cunha" }]
+        };
+        let TIMES = USAR_TIMES_FICTICIOS ? TIMES_FICTICIOS : {};   // { "Time": [ { nome, foto } ] }
+        let LOGOS = {};   // { "time normalizado": url da logo }
+
+        let ultimoPlacarA = 0;
+        let ultimoPlacarB = 0;
+        let primeiraCarga = true;
+        let ultimaAtualizacao = null;
+        let ultimoPlacarAtual = null;   // guarda o jogo em andamento para a artilharia
+
+        // --- UTILITÁRIOS ---
+        const PALETA = ['#e63946','#f77f00','#00a896','#3a86ff','#8338ec','#ff006e','#2a9d8f','#e76f51','#6a994e','#118ab2','#c1121f','#7b2cbf'];
+        function corDoTime(nome) {
+            let h = 0;
+            for (const c of normalizar(nome)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+            return PALETA[h % PALETA.length];
+        }
+        function logoDoTime(nome) { return LOGOS[normalizar(nome)] || ''; }
+        function jogadoresDoTime(nome) {
+            const k = normalizar(nome);
+            const chave = Object.keys(TIMES).find(n => normalizar(n) === k);
+            return chave ? TIMES[chave] : [];
+        }
+        function iniciais(nome) {
+            const partes = String(nome).trim().split(/\s+/).filter(p => p.length > 0 && !['de','da','do','dos','das','os','as','o','a'].includes(p.toLowerCase()));
+            if (partes.length === 0) return '?';
+            if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+            return (partes[0][0] + partes[1][0]).toUpperCase();
+        }
+        function conteudoEscudo(nome) {
+            const logo = logoDoTime(nome);
+            return `<span class="ini">${escapar(iniciais(nome))}</span>` +
+                (logo ? `<img src="${escapar(logo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.remove('com-logo');this.remove()">` : '');
+        }
+        function escudoHTML(nome, tamanho = '') {
+            const logo = logoDoTime(nome);
+            return `<div class="escudo ${tamanho} ${logo ? 'com-logo' : ''}" style="background:${corDoTime(nome)}">${conteudoEscudo(nome)}</div>`;
+        }
+        function aplicarEscudo(id, nome) {
+            const el = document.getElementById(id);
+            const logo = logoDoTime(nome);
+            if (el.dataset.nome === nome && el.dataset.logo === logo) return;   // evita piscar a cada atualização
+            el.dataset.nome = nome; el.dataset.logo = logo;
+            el.className = 'escudo' + (logo ? ' com-logo' : '');
+            el.style.background = corDoTime(nome);
+            el.innerHTML = conteudoEscudo(nome);
+        }
+        function escapar(t) {
+            return String(t).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+        // Converte "Nome (12')" em { autor, minuto }
+        function parseGols(texto) {
+            if (!texto) return [];
+            return texto.split(',').map(s => s.trim()).filter(Boolean).map(s => {
+                const m = s.match(/^(.*?)\s*\((\d+)'?\)$/);
+                return m ? { autor: m[1].trim(), minuto: parseInt(m[2]) } : { autor: s, minuto: 0 };
+            });
+        }
+
+        // --- ABAS ---
+        function abrirAba(id, botao) {
+            document.querySelectorAll('.conteudo-aba').forEach(aba => aba.classList.remove('ativo'));
+            document.querySelectorAll('.aba-btn').forEach(btn => btn.classList.remove('ativo'));
+            document.getElementById(id).classList.add('ativo');
+            botao.classList.add('ativo');
+            if (id === 'classificacao') buscarClassificacao();
+            if (id === 'times') entrarNaAbaTimes();
+            if (id === 'mural') entrarNaAbaMural();
+        }
+
+        // --- ANIMAÇÃO DE GOL (com a figurinha do jogador) ---
+        let timerFecharGol = null;
+        let rafConfete = null;
+
+        function normalizar(txt) {
+            return String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+        }
+        function acharJogador(time, autor) {
+            const lista = jogadoresDoTime(time);
+            const idx = lista.findIndex(j => normalizar(j.nome) === normalizar(autor));
+            return idx >= 0 ? { jogador: lista[idx], indice: idx } : null;
+        }
+
+        function fecharGol() {
+            clearTimeout(timerFecharGol);
+            cancelAnimationFrame(rafConfete);
+            document.getElementById('overlay-gol').classList.remove('show');
+        }
+
+        // autorTexto vem como "Nome (12')"
+        function animarGol(autorTexto, time) {
+            const overlay = document.getElementById('overlay-gol');
+            const palco = document.getElementById('gol-palco');
+            const info = parseGols(autorTexto)[0] || { autor: String(autorTexto || ''), minuto: 0 };
+            const achado = acharJogador(time, info.autor);
+
+            // Monta a figurinha (se o jogador não estiver cadastrado, mostra uma figurinha só com o nome)
+            const jogador = achado ? achado.jogador : { nome: info.autor, funcao: '', foto: '' };
+            const indice = achado ? achado.indice : 0;
+            palco.innerHTML = '';
+            const fig = criarFigurinhaEl(jogador, time, indice);
+            fig.classList.add('gigante');
+            fig.style.animationDelay = '0s';
+            palco.appendChild(fig);
+
+            document.getElementById('autor-animacao').innerHTML =
+                `${escapar(info.autor)}${info.minuto ? ` · ${info.minuto}'` : ''}<small>${escapar(time)}</small>`;
+
+            clearTimeout(timerFecharGol);
+            cancelAnimationFrame(rafConfete);
+            overlay.classList.remove('show');
+            void overlay.offsetWidth; // reinicia as animações se vier outro gol em seguida
+            overlay.classList.add('show');
+
+            // Confetes nas cores do time e da copa
+            const cores = [corDoTime(time), '#f77f00', '#00a896', '#00b4d8', '#ffffff'];
+            const fim = Date.now() + 4200;
+            setTimeout(() => confetti({ particleCount: 120, spread: 100, startVelocity: 45, origin: { x: 0.5, y: 0.55 }, colors: cores }), 700);
+            (function frame() {
+                confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0, y: 0.8 }, colors: cores });
+                confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1, y: 0.8 }, colors: cores });
+                if (Date.now() < fim) rafConfete = requestAnimationFrame(frame);
+            }());
+
+            timerFecharGol = setTimeout(fecharGol, 6000);
+        }
+
+        // --- CRONÔMETRO SINCRONIZADO COM O STAFF ---
+        // O servidor guarda o estado (rodando/pausado/zerado) e a hora dele; cada aparelho calcula o tempo sozinho.
+        let cron = { estado: 'zerado', acumulado: 0, inicio: 0, offset: 0 };
+
+        function receberCronometro(d) {
+            cron.estado = d.cronEstado || 'zerado';
+            cron.acumulado = Number(d.cronAcumulado) || 0;
+            cron.inicio = Number(d.cronInicio) || 0;
+            cron.offset = d.agora ? (Number(d.agora) - Date.now()) : 0;   // corrige diferença de relógio
+            renderCronometroPublico();
+        }
+        function renderCronometroPublico() {
+            const box = document.getElementById('cron-publico');
+            if (cron.estado !== 'rodando' && cron.estado !== 'pausado') { box.classList.remove('show', 'pausado'); return; }
+            let ms = cron.acumulado;
+            if (cron.estado === 'rodando') ms += Date.now() + cron.offset - cron.inicio;
+            ms = Math.max(0, ms);
+            const total = Math.floor(ms / 1000);
+            document.getElementById('cron-tempo-pub').innerText =
+                String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+            box.classList.add('show');
+            box.classList.toggle('pausado', cron.estado === 'pausado');
+            document.getElementById('cron-rotulo-pub').innerText = cron.estado === 'pausado' ? 'Pausado' : 'Tempo de jogo';
+        }
+        setInterval(renderCronometroPublico, 250);
+
+        // --- INDICADOR DE ATUALIZAÇÃO ---
+        function marcarAtualizado() {
+            ultimaAtualizacao = Date.now();
+            document.getElementById('atualizado').classList.remove('carregando');
+            renderAtualizado();
+        }
+        function renderAtualizado() {
+            if (!ultimaAtualizacao) return;
+            const s = Math.round((Date.now() - ultimaAtualizacao) / 1000);
+            document.getElementById('txt-atualizado').innerText = s < 2 ? 'Atualizado agora' : `Atualizado há ${s} s · atualiza sozinho`;
+        }
+        setInterval(renderAtualizado, 1000);
+
+        // --- STATUS ---
+        function aplicarStatus(status) {
+            const selo = document.getElementById('info-status');
+            const card = document.getElementById('card-placar');
+            const txt = document.getElementById('txt-status');
+            selo.className = 'selo-status';
+            card.classList.remove('ao-vivo');
+            const s = (status || '').toLowerCase();
+            if (s.includes('ao vivo')) { selo.classList.add('ao-vivo'); card.classList.add('ao-vivo'); txt.innerText = 'AO VIVO'; }
+            else if (s.includes('intervalo')) { selo.classList.add('intervalo'); txt.innerText = 'INTERVALO'; }
+            else if (s.includes('encerr')) { selo.classList.add('encerrado'); txt.innerText = 'ENCERRADO'; }
+            else { txt.innerText = (status || 'AGUARDANDO').toUpperCase(); }
+        }
+
+        // --- LINHA DO TEMPO DOS GOLS ---
+        function renderTimeline(dados) {
+            const eventos = [
+                ...parseGols(dados.autoresA).map(g => ({ ...g, lado: 'A' })),
+                ...parseGols(dados.autoresB).map(g => ({ ...g, lado: 'B' }))
+            ].sort((x, y) => x.minuto - y.minuto);
+
+            const box = document.getElementById('timeline');
+            if (eventos.length === 0) { box.classList.remove('tem'); document.getElementById('linha-tempo').innerHTML = ''; return; }
+            box.classList.add('tem');
+            document.getElementById('linha-tempo').innerHTML = eventos.map(ev => {
+                const nome = escapar(ev.autor);
+                const esq = ev.lado === 'A' ? `${nome}<small>${escapar(dados.timeA)}</small>` : '';
+                const dir = ev.lado === 'B' ? `${nome}<small>${escapar(dados.timeB)}</small>` : '';
+                return `<div class="evento">
+                    <div class="lado esq">${esq}</div>
+                    <div class="marcador">${ev.minuto}'</div>
+                    <div class="lado dir">${dir}</div>
+                </div>`;
+            }).join('');
+        }
+
+        // --- ARTILHARIA ---
+        function calcularArtilheiros(historico, atual) {
+            const mapa = {};
+            function somar(textoAutores, time) {
+                parseGols(textoAutores).forEach(g => {
+                    if (!g.autor) return;
+                    const chave = g.autor.toLowerCase() + '|' + String(time).toLowerCase();
+                    if (!mapa[chave]) mapa[chave] = { autor: g.autor, time: time, gols: 0 };
+                    mapa[chave].gols++;
+                });
+            }
+            (historico || []).forEach(j => { somar(j.autoresA, j.timeA); somar(j.autoresB, j.timeB); });
+            if (atual && atual.timeA && atual.timeA !== 'Aguardando...') { somar(atual.autoresA, atual.timeA); somar(atual.autoresB, atual.timeB); }
+            return Object.values(mapa).sort((a, b) => b.gols - a.gols || a.autor.localeCompare(b.autor)).slice(0, 5);
+        }
+        function renderArtilheiros(lista) {
+            const el = document.getElementById('lista-artilheiros');
+            if (lista.length === 0) { el.innerHTML = '<p class="vazio">Nenhum gol registrado ainda.</p>'; return; }
+            const medalhas = ['🥇', '🥈', '🥉', '4º', '5º'];
+            el.innerHTML = lista.map((a, i) => `
+                <div class="art-item">
+                    <div class="rank">${medalhas[i]}</div>
+                    ${escudoHTML(a.time, 'pequeno')}
+                    <div class="info">${escapar(a.autor)}<small>${escapar(a.time)}</small></div>
+                    <div class="gols">${a.gols} <small>${a.gols === 1 ? 'gol' : 'gols'}</small></div>
+                </div>`).join('');
+        }
+
+        // --- BUSCAR PLACAR AO VIVO E HISTÓRICO ---
+        async function buscarPlacar() {
+            if (!document.getElementById('horarios').classList.contains('ativo')) return;
+            document.getElementById('atualizado').classList.add('carregando');
+
+            try {
+                const respPlacar = await fetch(`${URL_SCRIPT}?action=getPlacar`);
+                const dados = await respPlacar.json();
+                ultimoPlacarAtual = dados;
+
+                if (!primeiraCarga) {
+                    if (dados.golsA > ultimoPlacarA) {
+                        const autores = dados.autoresA.split(',');
+                        animarGol(autores[autores.length - 1].trim(), dados.timeA);
+                    } else if (dados.golsB > ultimoPlacarB) {
+                        const autores = dados.autoresB.split(',');
+                        animarGol(autores[autores.length - 1].trim(), dados.timeB);
+                    }
+                }
+                ultimoPlacarA = dados.golsA;
+                ultimoPlacarB = dados.golsB;
+                primeiraCarga = false;
+
+                document.getElementById('nome-time-a').innerText = dados.timeA;
+                document.getElementById('nome-time-b').innerText = dados.timeB;
+                aplicarEscudo('escudo-a', dados.timeA);
+                aplicarEscudo('escudo-b', dados.timeB);
+                document.getElementById('gols-time-a').innerText = dados.golsA;
+                document.getElementById('gols-time-b').innerText = dados.golsB;
+                aplicarStatus(dados.status);
+                receberCronometro(dados);
+                renderTimeline(dados);
+
+                // Histórico
+                const respHist = await fetch(`${URL_SCRIPT}?action=getHistorico`);
+                const hist = await respHist.json();
+                const containerHist = document.getElementById('lista-historico');
+
+                if (hist.length > 0) {
+                    containerHist.innerHTML = hist.map(jogo => {
+                        const a = parseInt(jogo.golsA) || 0, b = parseInt(jogo.golsB) || 0;
+                        return `
+                        <div class="card-historico">
+                            <div class="hist-times">
+                                <div class="linha ${a > b ? 'vencedor' : ''}">${escudoHTML(jogo.timeA, 'pequeno')}<span class="nome-t">${escapar(jogo.timeA)}</span></div>
+                                <div class="linha ${b > a ? 'vencedor' : ''}">${escudoHTML(jogo.timeB, 'pequeno')}<span class="nome-t">${escapar(jogo.timeB)}</span></div>
+                            </div>
+                            <div class="hist-placar">${a} x ${b}</div>
+                            <div class="hist-data">🕒 ${escapar(jogo.data)}</div>
+                            <div class="hist-autores">
+                                <strong>${escapar(jogo.timeA)}:</strong> ${escapar(jogo.autoresA || 'Nenhum gol')} <br>
+                                <strong>${escapar(jogo.timeB)}:</strong> ${escapar(jogo.autoresB || 'Nenhum gol')}
+                            </div>
+                        </div>`;
+                    }).join('');
+                } else {
+                    containerHist.innerHTML = '<p class="vazio">Nenhum jogo encerrado ainda.</p>';
+                }
+                marcarAtualizado();
+            } catch (error) {
+                console.error("Erro ao buscar dados:", error);
+                document.getElementById('txt-atualizado').innerText = 'Sem conexão. Tentando novamente...';
+            }
+        }
+
+        // --- BUSCAR CLASSIFICAÇÃO + ARTILHARIA ---
+        async function buscarClassificacao() {
+            try {
+                const [respTab, respHist] = await Promise.all([
+                    fetch(`${URL_SCRIPT}?action=getClassificacao`),
+                    fetch(`${URL_SCRIPT}?action=getHistorico`)
+                ]);
+                const tabela = await respTab.json();
+                const hist = await respHist.json();
+                const corpo = document.getElementById('corpo-tabela');
+
+                if (tabela.length === 0) {
+                    corpo.innerHTML = '<tr><td colspan="9" class="vazio">Nenhum jogo registrado.</td></tr>';
+                } else {
+                    const medalhas = ['🥇', '🥈', '🥉'];
+                    corpo.innerHTML = tabela.map((time, i) => `
+                        <tr class="${i < 3 ? 'medalha-' + (i + 1) : ''}">
+                            <td class="col-time"><div class="celula-time"><span class="pos">${medalhas[i] || (i + 1) + 'º'}</span>${escudoHTML(time.Nome, 'pequeno')}<span>${escapar(time.Nome)}</span></div></td>
+                            <td class="destaque-pontos">${time.P}</td>
+                            <td>${time.J}</td>
+                            <td>${time.V}</td>
+                            <td>${time.E}</td>
+                            <td>${time.D}</td>
+                            <td>${time.GP}</td>
+                            <td>${time.GC}</td>
+                            <td>${time.SG > 0 ? '+' + time.SG : time.SG}</td>
+                        </tr>`).join('');
+                }
+                renderArtilheiros(calcularArtilheiros(hist, ultimoPlacarAtual));
+            } catch (error) {
+                console.error("Erro ao buscar classificação:", error);
+            }
+        }
+
+        // --- TIMES E FIGURINHAS ---
+        // Os times, as fotos (figurinhas) e as logos vêm das inscrições feitas na página do jogador.
+        async function carregarTimes() {
+            try {
+                const r = await fetch(`${URL_SCRIPT}?action=getTimes`);
+                const lista = await r.json();
+                if (!Array.isArray(lista)) return;
+                const novosTimes = {}, novasLogos = {};
+                lista.forEach(tm => {
+                    novosTimes[tm.nome] = tm.jogadores || [];
+                    if (tm.logo) novasLogos[normalizar(tm.nome)] = tm.logo;
+                });
+                if (!USAR_TIMES_FICTICIOS) TIMES = novosTimes;
+                LOGOS = novasLogos;
+                renderGradeTimes();
+            } catch (e) {
+                console.error('Erro ao carregar times:', e);
+            }
+        }
+
+        // Cria o elemento da figurinha (usado na aba Times e na animação de gol)
+        function criarFigurinhaEl(j, nomeTime, i) {
+            const fig = document.createElement('div');
+            fig.className = 'figurinha';
+            fig.style.setProperty('--cor', corDoTime(nomeTime));
+
+            const foto = document.createElement('div');
+            foto.className = 'fig-foto';
+            const semFoto = '<span class="sem-foto">👤</span>';
+            if (j.foto) {
+                const img = document.createElement('img');
+                img.alt = j.nome;
+                img.src = j.foto;
+                img.onerror = () => { img.remove(); foto.insertAdjacentHTML('afterbegin', semFoto); };
+                foto.appendChild(img);
+            } else {
+                foto.innerHTML = semFoto;
+            }
+            foto.insertAdjacentHTML('beforeend', `<span class="iniciais">${escapar(iniciais(j.nome))}</span>`);
+
+            fig.innerHTML = `<span class="fig-num">Nº ${String(i + 1).padStart(2, '0')}</span><span class="fig-brilho"></span>`;
+            fig.appendChild(foto);
+            fig.insertAdjacentHTML('beforeend',
+                `<div class="fig-nome">${escapar(j.nome)}</div>` +
+                (j.funcao ? `<div class="fig-funcao">${escapar(j.funcao)}</div>` : '') +
+                `<div class="fig-time">${escapar(nomeTime)}</div>`);
+            return fig;
+        }
+
+        function renderGradeTimes() {
+            const grade = document.getElementById('grade-times');
+            grade.innerHTML = '';
+            if (Object.keys(TIMES).length === 0) {
+                grade.innerHTML = '<p class="vazio" style="grid-column:1/-1;">Os times vão aparecer aqui conforme as inscrições forem chegando.</p>';
+                return;
+            }
+            Object.keys(TIMES).forEach(nome => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'cartao-time';
+                btn.innerHTML = `${escudoHTML(nome)}<div class="nome">${escapar(nome)}</div><div class="qtd">${textoQtdTime(nome)}</div>`;
+                btn.addEventListener('click', () => abrirTime(nome));
+                grade.appendChild(btn);
+            });
+        }
+
+        let timeAberto = null;
+        function abrirTime(nome, rolar = true) {
+            timeAberto = nome;
+            const jogadores = TIMES[nome] || [];
+            const cor = corDoTime(nome);
+            document.getElementById('detalhe-escudo').innerHTML = escudoHTML(nome);
+            document.getElementById('detalhe-nome').innerText = nome;
+            document.getElementById('detalhe-qtd').innerText = `${jogadores.length} figurinha${jogadores.length === 1 ? '' : 's'}`;
+
+            const grade = document.getElementById('grade-figurinhas');
+            grade.innerHTML = '';
+            if (jogadores.length === 0) {
+                grade.innerHTML = '<p class="vazio" style="grid-column:1/-1;">Os jogadores deste time ainda não foram cadastrados.</p>';
+            }
+            jogadores.forEach((j, i) => {
+                const fig = criarFigurinhaEl(j, nome, i);
+                fig.style.animationDelay = rolar ? (i * 0.07) + 's' : '0s';
+                decorarFigurinhaCaca(fig, nome, j);
+                grade.appendChild(fig);
+            });
+
+            document.getElementById('times-lista').style.display = 'none';
+            document.getElementById('times-detalhe').style.display = 'block';
+            if (rolar) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function voltarParaTimes() {
+            timeAberto = null;
+            document.getElementById('times-detalhe').style.display = 'none';
+            document.getElementById('times-lista').style.display = 'block';
+            renderGradeTimes();
+            atualizarBarraCaca();
+        }
+
+        // ===== CAÇA ÀS FIGURINHAS =====
+        // Quem confere as respostas é o servidor (Apps Script); aqui no site não existe a resposta certa.
+        const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
+        function lerLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function gravarLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+        function apagarLS(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+        let cacaUsuario = null;          // { usuario, h }
+        try { cacaUsuario = JSON.parse(lerLS('copaCaca') || 'null'); } catch (e) { cacaUsuario = null; }
+        let cacaProgresso = {};          // "time|jogador" -> { estado: 'acertou'|'errou', libera }
+        let cacaOffset = 0;              // diferença entre o relógio do servidor e o do aparelho
+        let cacaTela = null;             // 'pergunta' | 'login' | 'lista'
+
+        function chaveFig(time, jogador) { return normalizar(time) + '|' + normalizar(jogador); }
+        function agoraServidor() { return Date.now() + cacaOffset; }
+        function estadoFig(time, jogador) {
+            const p = cacaProgresso[chaveFig(time, jogador)];
+            if (!p) return { estado: 'escondida' };
+            if (p.estado === 'acertou') return { estado: 'achada' };
+            if (p.estado === 'errou' && p.libera > agoraServidor()) return { estado: 'bloqueada', libera: p.libera };
+            return { estado: 'escondida' };
+        }
+        function dataCurta(ms) {
+            const d = new Date(ms);
+            return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+        }
+        function dataLonga(ms) {
+            return dataCurta(ms) + '/' + new Date(ms).getFullYear();
+        }
+
+        // Hash simples (cyrb53): o PIN nunca viaja em texto puro
+        function cyrb53(str, seed) {
+            let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+            for (let i = 0, ch; i < str.length; i++) {
+                ch = str.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761);
+                h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+        }
+        function hashPin(usuario, pin) {
+            const base = normalizar(usuario).replace(/\s+/g, ' ') + ':' + pin + ':copa-stockler';
+            return cyrb53(base, 1).toString(16).padStart(14, '0') + cyrb53(base, 2).toString(16).padStart(14, '0');
+        }
+
+        async function cacaApi(params) {
+            const q = new URLSearchParams(params);
+            if (cacaUsuario && !params.usuario) { q.set('usuario', cacaUsuario.usuario); q.set('h', cacaUsuario.h); }
+            const r = await fetch(`${URL_SCRIPT}?${q.toString()}`);
+            return r.json();
+        }
+
+        // --- telas: pergunta / login / lista ---
+        function mostrarTela(tela, fecharDetalhe = true) {
+            cacaTela = tela;
+            document.getElementById('caca-pergunta').style.display = tela === 'pergunta' ? 'block' : 'none';
+            document.getElementById('caca-login').style.display = tela === 'login' ? 'block' : 'none';
+            document.getElementById('album').style.display = tela === 'album' ? 'block' : 'none';
+            if (tela === 'lista') {
+                if (fecharDetalhe) { timeAberto = null; document.getElementById('times-detalhe').style.display = 'none'; }
+                document.getElementById('times-lista').style.display = timeAberto ? 'none' : 'block';
+                if (timeAberto) document.getElementById('times-detalhe').style.display = 'block';
+            } else {
+                document.getElementById('times-lista').style.display = 'none';
+                document.getElementById('times-detalhe').style.display = 'none';
+            }
+        }
+
+        async function entrarNaAbaTimes() {
+            if (cacaTela === 'login') return;
+            if (cacaUsuario) {
+                mostrarTela('album');
+                renderAlbum();
+                await carregarProgresso();
+                if (cacaUsuario) renderAlbum();
+            } else if (lerLS('copaCacaEscolha') === 'nao') {
+                mostrarTela('lista', false);
+                atualizarBarraCaca();
+            } else {
+                mostrarTela('pergunta');
+            }
+        }
+
+        function responderParticipar(sim) {
+            if (sim) {
+                gravarLS('copaCacaEscolha', 'sim');
+                document.getElementById('caca-msg').innerText = '';
+                mostrarTela('login');
+            } else {
+                gravarLS('copaCacaEscolha', 'nao');
+                mostrarTela('lista');
+                atualizarBarraCaca();
+                renderGradeTimes();
+            }
+        }
+
+        function iniciarParticipacao() {   // link "Participar" quando a pessoa tinha dito não
+            apagarLS('copaCacaEscolha');
+            mostrarTela('pergunta');
+        }
+
+        async function entrarCaca() {
+            const msg = document.getElementById('caca-msg');
+            const usuario = document.getElementById('caca-usuario').value.trim();
+            const pin = document.getElementById('caca-pin').value.trim();
+            msg.className = 'caca-msg';
+            if (!/^[A-Za-z0-9À-ÿ._ -]{3,20}$/.test(usuario)) { msg.innerText = 'Use de 3 a 20 letras, números, espaço, ponto, traço ou _.'; return; }
+            if (!/^\d{4}$/.test(pin)) { msg.innerText = 'O PIN precisa ter exatamente 4 números.'; return; }
+            if (temPalavrao_(usuario)) { msg.innerText = 'Esse nome de usuário não é permitido. Escolha outro.'; return; }
+
+            const btn = document.getElementById('btn-caca-entrar');
+            btn.disabled = true; btn.innerText = 'Entrando...';
+            try {
+                const h = hashPin(usuario, pin);
+                const r = await cacaApi({ action: 'cacaLogin', usuario, h, aparelho: idAparelho() });
+                if (!r.ok) { msg.innerText = r.erro || 'Não foi possível entrar.'; return; }
+                cacaUsuario = { usuario: r.nome || usuario, h };
+                gravarLS('copaCaca', JSON.stringify(cacaUsuario));
+                gravarLS('copaCacaEscolha', 'sim');
+                document.getElementById('caca-pin').value = '';
+                if (r.novo) mostrarToastCaca('Conta criada! Boa caça!');
+                albumPagina = 0;
+                mostrarTela('album');
+                renderAlbum();
+                await carregarProgresso();
+                if (cacaUsuario) renderAlbum();
+            } catch (e) {
+                console.error(e);
+                msg.innerText = 'Sem conexão com o servidor. Tente de novo.';
+            } finally {
+                btn.disabled = false; btn.innerText = 'Entrar / Criar conta';
+            }
+        }
+
+        function sairCaca() {
+            cacaUsuario = null; cacaProgresso = {};
+            apagarLS('copaCaca'); apagarLS('copaCacaEscolha');
+            timeAberto = null;
+            albumPagina = 0;
+            mostrarTela('pergunta');
+        }
+
+        async function carregarProgresso() {
+            if (!cacaUsuario) return;
+            try {
+                const r = await cacaApi({ action: 'cacaProgresso' });
+                if (!r.ok) { if (r.erro === 'auth') { sairCaca(); } return; }
+                cacaOffset = r.agora ? Number(r.agora) - Date.now() : 0;
+                cacaProgresso = {};
+                (r.progresso || []).forEach(p => { cacaProgresso[chaveFig(p.time, p.jogador)] = { estado: p.estado, libera: Number(p.libera) || 0 }; });
+            } catch (e) { console.error('Erro ao carregar progresso:', e); }
+        }
+
+        // --- contagens e barra ---
+        function contagemCaca(nomeTime) {
+            let total = 0, achadas = 0;
+            equipesDoAlbum().filter(eq => !nomeTime || eq.nome === nomeTime).forEach(eq => eq.jogadores.forEach(j => {
+                total++;
+                if (estadoFig(eq.nome, j.nome).estado === 'achada') achadas++;
+            }));
+            return { total, achadas };
+        }
+        function textoQtdTime(nome) {
+            if (cacaUsuario) { const c = contagemCaca(nome); return `${c.achadas}/${c.total} encontradas`; }
+            const n = (TIMES[nome] || []).length;
+            return `${n} jogador${n === 1 ? '' : 'es'}`;
+        }
+        function atualizarBarraCaca() {
+            const barra = document.getElementById('caca-barra');
+            const dica = document.getElementById('times-dica');
+            if (cacaUsuario) {
+                const c = contagemCaca();
+                const pct = c.total ? (c.achadas / c.total * 100) : 0;
+                barra.style.display = 'flex';
+                barra.innerHTML = `<span class="quem">🎴 ${escapar(cacaUsuario.usuario)}</span>
+                    <span class="prog"><span>${c.achadas}/${c.total}</span><span class="trilho"><i style="width:${pct}%"></i></span></span>
+                    <button type="button" onclick="sairCaca()">Sair</button>`;
+                dica.innerText = 'Toque em uma figurinha e diga onde você a encontrou na escola.';
+            } else if (lerLS('copaCacaEscolha') === 'nao') {
+                barra.style.display = 'flex';
+                barra.innerHTML = `<span class="convite">🎴 Caça às Figurinhas</span><button type="button" onclick="iniciarParticipacao()">Participar</button>`;
+                dica.innerText = 'Toque em um time para ver as figurinhas dos jogadores.';
+            } else {
+                barra.style.display = 'none';
+                dica.innerText = 'Toque em um time para ver as figurinhas dos jogadores.';
+            }
+        }
+
+        // --- figurinhas no modo caça ---
+        function decorarFigurinhaCaca(fig, nomeTime, jogador) {
+            if (!cacaUsuario) return;
+            const est = estadoFig(nomeTime, jogador.nome);
+            fig.classList.add(est.estado);
+            const selo = document.createElement('span');
+            selo.className = 'fig-selo';
+            selo.innerText = est.estado === 'achada' ? '✔ Encontrada' : est.estado === 'bloqueada' ? '🔒 ' + dataCurta(est.libera) : 'Escondida';
+            fig.appendChild(selo);
+            fig.addEventListener('click', () => abrirModalFigurinha(nomeTime, jogador));
+        }
+
+        function fecharModalFig() {
+            document.getElementById('modal-fig').classList.remove('show');
+            if (cacaUsuario) renderAlbum();
+        }
+        function mostrarToastCaca(txt) {
+            const d = document.createElement('div');
+            d.textContent = txt;
+            d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#06c167;color:#fff;font-weight:900;padding:12px 22px;border-radius:50px;z-index:10002;box-shadow:0 6px 16px rgba(0,0,0,0.4);';
+            document.body.appendChild(d);
+            setTimeout(() => d.remove(), 3000);
+        }
+
+        async function abrirModalFigurinha(time, jogador) {
+            const box = document.getElementById('modal-fig-box');
+            document.getElementById('modal-fig').classList.add('show');
+            box.innerHTML = '<div class="grande">🎴</div><h3>Carregando...</h3>';
+            try {
+                const r = await cacaApi({ action: 'cacaOpcoes', time, jogador: jogador.nome });
+                if (!r.ok) {
+                    if (r.erro === 'auth') { fecharModalFig(); sairCaca(); return; }
+                    throw new Error(r.erro || 'erro');
+                }
+                cacaOffset = r.agora ? Number(r.agora) - Date.now() : cacaOffset;
+
+                if (r.estado === 'acertou') {
+                    cacaProgresso[chaveFig(time, jogador.nome)] = { estado: 'acertou', libera: 0 };
+                    box.innerHTML = `<div class="grande">🏆</div><h3>Você já encontrou esta!</h3><p>A figurinha de <strong>${escapar(jogador.nome)}</strong> já está no seu álbum.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+                } else if (r.estado === 'bloqueado') {
+                    cacaProgresso[chaveFig(time, jogador.nome)] = { estado: 'errou', libera: Number(r.libera) };
+                    box.innerHTML = `<div class="grande">🔒</div><h3>Ainda não dá</h3><p>Você errou o local desta figurinha. Poderá tentar de novo em <strong>${dataLonga(Number(r.libera))}</strong>.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+                } else if (r.estado === 'suspenso') {
+                    box.innerHTML = `<div class="grande">🛑</div><h3>Conta em análise</h3><p>Houve muitas respostas erradas seguidas, então sua conta foi pausada. Fale com o staff para liberar.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+                } else if (r.estado === 'espere') {
+                    box.innerHTML = `<div class="grande">⏳</div><h3>Calma, caçador!</h3><p>Depois de um erro é preciso esperar um pouco. Tente de novo em <strong>${Number(r.espere) || 60} segundos</strong>.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+                } else if (r.estado === 'indisponivel') {
+                    box.innerHTML = `<div class="grande">🤫</div><h3>Figurinha fora da caça</h3><p>Esta figurinha ainda não foi escondida na escola.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+                } else {
+                    renderOpcoes(time, jogador, r.opcoes || []);
+                }
+            } catch (e) {
+                console.error(e);
+                box.innerHTML = `<div class="grande">📡</div><h3>Sem conexão</h3><p>Não consegui falar com o servidor. Tente de novo.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+            }
+        }
+
+        function renderOpcoes(time, jogador, opcoes) {
+            const box = document.getElementById('modal-fig-box');
+            box.innerHTML = `<h3>Onde você encontrou a figurinha de ${escapar(jogador.nome)}?</h3>
+                <p class="aviso">⚠️ Se errar, só poderá tentar de novo em 7 dias.</p>`;
+            opcoes.forEach(op => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'opcao-local';
+                b.textContent = op;
+                b.addEventListener('click', () => responderFigurinha(time, jogador, op));
+                box.appendChild(b);
+            });
+            const c = document.createElement('button');
+            c.type = 'button'; c.className = 'btn-fechar-fig'; c.textContent = 'Cancelar';
+            c.addEventListener('click', fecharModalFig);
+            box.appendChild(c);
+        }
+
+        async function responderFigurinha(time, jogador, resposta) {
+            const box = document.getElementById('modal-fig-box');
+            box.querySelectorAll('button').forEach(b => b.disabled = true);
+            try {
+                const r = await cacaApi({ action: 'cacaResponder', time, jogador: jogador.nome, resposta });
+                if (!r.ok && r.erro === 'auth') { fecharModalFig(); sairCaca(); return; }
+                cacaOffset = r.agora ? Number(r.agora) - Date.now() : cacaOffset;
+                const k = chaveFig(time, jogador.nome);
+
+                if (r.resultado === 'acertou' || r.resultado === 'ja') {
+                    cacaProgresso[k] = { estado: 'acertou', libera: 0 };
+                    conquistaRecente = k;
+                    box.innerHTML = `<div class="grande">🎉</div><h3>Figurinha conquistada!</h3><p>Isso mesmo! <strong>${escapar(jogador.nome)}</strong> agora está no seu álbum.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Continuar</button>`;
+                    confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 }, colors: [corDoTime(time), '#f77f00', '#00a896', '#ffd54a', '#ffffff'] });
+                } else if (r.resultado === 'errou' || r.resultado === 'bloqueado') {
+                    cacaProgresso[k] = { estado: 'errou', libera: Number(r.libera) };
+                    box.innerHTML = `<div class="grande">😬</div><h3>Não foi dessa vez</h3><p>Esse não é o local certo. Você poderá tentar de novo em <strong>${dataLonga(Number(r.libera))}</strong>.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+                } else if (r.resultado === 'suspenso') {
+                    box.innerHTML = `<div class="grande">🛑</div><h3>Conta em análise</h3><p>Houve muitas respostas erradas seguidas, então sua conta foi pausada. Fale com o staff para liberar.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+                } else if (r.resultado === 'espere') {
+                    box.innerHTML = `<div class="grande">⏳</div><h3>Calma, caçador!</h3><p>Depois de um erro é preciso esperar um pouco. Tente de novo em <strong>${Number(r.espere) || 60} segundos</strong>.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+                } else {
+                    box.innerHTML = `<div class="grande">🤫</div><h3>Figurinha fora da caça</h3><p>Esta figurinha ainda não foi escondida na escola.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+                }
+            } catch (e) {
+                console.error(e);
+                box.innerHTML = `<div class="grande">📡</div><h3>Sem conexão</h3><p>Sua resposta não foi enviada. Tente de novo.</p><button class="btn-fechar-fig" onclick="fecharModalFig()">Fechar</button>`;
+            }
+        }
+
+        // ===== ÁLBUM =====
+        // EDITE AQUI: figurinhas do staff (nome, função e foto). O nome precisa ser igual ao da aba "Figurinhas" na planilha (Time = Staff).
+        const STAFF = [
+            { nome: "Prof. Carlos Mendes", funcao: "Coordenador",        foto: "" },
+            { nome: "Marina Duarte",       funcao: "Árbitra",            foto: "" },
+            { nome: "Roberto Faria",       funcao: "Organização",        foto: "" },
+            { nome: "Fernanda Lima",       funcao: "Primeiros Socorros", foto: "" },
+            { nome: "Paulo Siqueira",      funcao: "Som e Imagem",       foto: "" },
+            { nome: "Juliana Prado",       funcao: "Recepção",           foto: "" }
+        ];
+
+        let albumPagina = 0;
+        let albumTotal = 0;
+        let conquistaRecente = null;
+
+        function idAparelho() {
+            let id = lerLS('copaAparelho');
+            if (!id) {
+                id = 'd-' + Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+                gravarLS('copaAparelho', id);
+            }
+            return id;
+        }
+
+        function equipesDoAlbum() {
+            const eqs = Object.keys(TIMES).map(n => ({ nome: n, jogadores: TIMES[n] || [], staff: false }));
+            if (STAFF.length) eqs.push({ nome: 'Staff', jogadores: STAFF, staff: true });
+            return eqs;
+        }
+        const pad2 = n => String(n).padStart(2, '0');
+
+        function corEq(eq) { return eq.staff ? '#d4a017' : corDoTime(eq.nome); }
+        function nomeEq(eq) { return eq.staff ? 'Organização' : eq.nome; }
+        function novaPagina(lado, cor) {
+            const p = document.createElement('div');
+            p.className = 'pg papel-album lado-' + lado;
+            p.style.setProperty('--cor', cor);
+            return p;
+        }
+
+        function montarCapa(c) {
+            const pct = c.total ? (c.achadas / c.total * 100) : 0;
+            const p = document.createElement('div');
+            p.className = 'pg capa-pg';
+            p.innerHTML = `<div class="capa-moldura">
+                    <span class="capa-canto c1">✦</span><span class="capa-canto c2">✦</span><span class="capa-canto c3">✦</span><span class="capa-canto c4">✦</span>
+                    <div class="capa-selo">⚽</div>
+                    <div class="capa-sub">Copa Stockler da Solidariedade</div>
+                    <h3 class="capa-titulo">Álbum de<br>Figurinhas</h3>
+                    <div class="capa-ano">2027</div>
+                    <div class="capa-placa">🎴 ${escapar(cacaUsuario.usuario)}</div>
+                    <div class="capa-prog">${c.achadas} de ${c.total} figurinhas<div class="trilho"><i style="width:${pct}%"></i></div></div>
+                    <button type="button" class="capa-abrir" onclick="albumIr(1)">Abrir álbum ▶</button>
+                </div>`;
+            return p;
+        }
+
+        function montarContracapa(lado) {
+            const p = document.createElement('div');
+            p.className = 'pg contracapa lado-' + lado;
+            p.innerHTML = '<span>⚽</span>';
+            return p;
+        }
+
+        // quadro de uma figurinha: vazio (escondida/bloqueada) ou com a figurinha colada
+        function montarQuadro(eq, j, numero, est) {
+            const achada = est.estado === 'achada', bloq = est.estado === 'bloqueada';
+            const q = document.createElement('div');
+            q.className = 'quadro ' + (achada ? 'achada' : bloq ? 'bloqueada' : 'escondida');
+            q.style.setProperty('--cor', corEq(eq));
+            const foto = document.createElement('div');
+            foto.className = 'q-foto';
+            if (achada) {
+                const sil = '<span class="q-sil">👤</span>';
+                if (j.foto) {
+                    const img = document.createElement('img');
+                    img.alt = j.nome; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = j.foto;
+                    img.onerror = () => { img.remove(); foto.insertAdjacentHTML('afterbegin', sil); };
+                    foto.appendChild(img);
+                } else {
+                    foto.innerHTML = sil;
+                }
+                foto.insertAdjacentHTML('beforeend', `<span class="q-ini">${escapar(iniciais(j.nome))}</span><span class="holo"></span><span class="q-ok">✔</span>`);
+            } else {
+                foto.innerHTML = `<span class="q-sil">${bloq ? '🔒' : '?'}</span>`;
+            }
+            foto.insertAdjacentHTML('beforeend', `<span class="q-num">${pad2(numero)}</span>`);
+            q.appendChild(foto);
+            const placa = document.createElement('div');
+            placa.className = 'q-placa';
+            placa.innerHTML = '<b></b>';
+            placa.firstChild.textContent = j.nome;
+            if (bloq) placa.insertAdjacentHTML('beforeend', `<small>🔒 até ${dataCurta(est.libera)}</small>`);
+            else if (j.funcao) { const s = document.createElement('small'); s.textContent = j.funcao; placa.appendChild(s); }
+            q.appendChild(placa);
+            q.addEventListener('click', () => abrirModalFigurinha(eq.nome, j));
+            if (achada && conquistaRecente === chaveFig(eq.nome, j.nome)) q.classList.add('colando');
+            return q;
+        }
+
+        function montarPaginaEquipe(eq, numPag, numeroInicial, jogadores, parte, partes, lado) {
+            const cont = contagemCaca(eq.nome);
+            const p = novaPagina(lado, corEq(eq));
+            p.innerHTML = `<div class="faixa">${eq.staff ? '<span class="emoji-badge">🎽</span>' : escudoHTML(eq.nome)}
+                    <div class="faixa-nome">${escapar(nomeEq(eq))}<small>Copa Stockler 2027${partes > 1 ? ' · parte ' + parte + '/' + partes : ''}</small></div>
+                    <div class="faixa-cont">${cont.achadas}/${cont.total}</div>
+                </div>`;
+            const quadros = document.createElement('div');
+            quadros.className = 'quadros';
+            jogadores.forEach((j, i) => quadros.appendChild(montarQuadro(eq, j, numeroInicial + i, estadoFig(eq.nome, j.nome))));
+            if (!jogadores.length) quadros.innerHTML = '<p class="vazio-pg">Sem figurinhas nesta página.</p>';
+            p.appendChild(quadros);
+            p.insertAdjacentHTML('beforeend', `<div class="pg-rodape">— ${numPag} —</div>`);
+            return p;
+        }
+
+        function montarComoJogar(lado, numPag) {
+            const p = novaPagina(lado, '#0b4f6c');
+            p.innerHTML = `<div class="faixa"><span class="emoji-badge">🎴</span><div class="faixa-nome">Como jogar<small>Copa Stockler 2027</small></div></div>
+                <ol class="passos">
+                    <li><b>1</b><span>🔎 Encontre as figurinhas escondidas pela escola.</span></li>
+                    <li><b>2</b><span>👆 Toque no espaço dela aqui no álbum.</span></li>
+                    <li><b>3</b><span>📍 Escolha o local onde você a encontrou.</span></li>
+                    <li><b>4</b><span>🎉 Acertou? A figurinha cola no álbum!</span></li>
+                </ol>
+                <div class="aviso-regra">⚠️ Errou? Espere 1 minuto para tentar outra e 7 dias para tentar esta de novo.</div>
+                <div class="pg-rodape">— ${numPag} —</div>`;
+            return p;
+        }
+
+        function montarSumario(lado, numPag, eqs, c, alvos) {
+            const p = novaPagina(lado, '#f77f00');
+            p.innerHTML = `<div class="faixa"><div class="faixa-nome">Sumário<small>${c.achadas} de ${c.total} figurinhas</small></div></div>`;
+            const lista = document.createElement('div');
+            eqs.forEach(eq => {
+                const k = contagemCaca(eq.nome);
+                const pct = k.total ? (k.achadas / k.total * 100) : 0;
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'sum-item';
+                b.style.setProperty('--c', corEq(eq));
+                b.innerHTML = `${eq.staff ? '<span class="emoji-badge">🎽</span>' : escudoHTML(eq.nome)}<div class="sum-nome">${escapar(nomeEq(eq))}<div class="trilho"><i style="width:${pct}%"></i></div></div><span class="sum-qtd">${k.achadas}/${k.total}</span>`;
+                b.addEventListener('click', () => albumIrPara(alvos[eq.nome]));
+                lista.appendChild(b);
+            });
+            p.appendChild(lista);
+            p.insertAdjacentHTML('beforeend', `<div class="pg-rodape">— ${numPag} —</div>`);
+            return p;
+        }
+
+        function montarPaginaFim(lado, numPag, c, eqs) {
+            const completo = c.total > 0 && c.achadas === c.total;
+            const p = novaPagina(lado, '#d4a017');
+            p.innerHTML = `<div class="faixa"><span class="emoji-badge">🏆</span><div class="faixa-nome">${completo ? 'Álbum completo' : 'Continue a caça'}<small>Copa Stockler 2027</small></div></div>
+                <div class="fim-conteudo">
+                    <div class="trofeu">${completo ? '🏆' : '🔎'}</div>
+                    <h3>${completo ? 'Parabéns, campeão!' : 'Quase lá!'}</h3>
+                    <p>${completo ? 'Você encontrou todas as figurinhas da Copa Stockler.' : `Faltam <strong>${c.total - c.achadas}</strong> figurinhas para completar o seu álbum.`}</p>
+                    <button type="button" class="btn-sair-album" onclick="sairCaca()">Sair da conta</button>
+                </div>
+                <div class="pg-rodape">— ${numPag} —</div>`;
+            return p;
+        }
+
+        function renderTopoAlbum(c) {
+            const pct = c.total ? (c.achadas / c.total * 100) : 0;
+            document.getElementById('album-topo').innerHTML = `<span class="quem">🎴 ${escapar(cacaUsuario.usuario)}</span>
+                <span class="prog"><span>${c.achadas}/${c.total}</span><span class="trilho"><i style="width:${pct}%"></i></span></span>
+                <button type="button" onclick="sairCaca()">Sair</button>`;
+        }
+
+        // Livro aberto: cada folha tem frente (página da direita) e verso (página da esquerda da abertura seguinte).
+        // Cada time ocupa uma abertura: parte 1 à esquerda, parte 2 à direita.
+        function renderAlbum() {
+            if (!cacaUsuario) return;
+            const livro = document.getElementById('livro');
+            const eqs = equipesDoAlbum();
+            const c = contagemCaca();
+            const MAX_POR_PAGINA = 4;
+
+            const P = [];                 // cada item: função (lado, nº da página) => elemento
+            const alvos = {};             // nome do time -> abertura (estado) onde ele começa
+            const add = (fn, rotulo) => { fn.rotulo = rotulo; P.push(fn); };
+
+            add((lado, n) => montarComoJogar(lado, n), 'Como jogar');
+            add((lado, n) => montarSumario(lado, n, eqs, c, alvos), 'Sumário');
+
+            let numero = 1;
+            eqs.forEach(eq => {
+                const n = eq.jogadores.length;
+                let paginas = Math.max(eq.staff ? 1 : 2, Math.ceil(n / MAX_POR_PAGINA));
+                if (!eq.staff && paginas % 2) paginas++;                   // times ocupam aberturas inteiras
+                const base = Math.floor(n / paginas), extra = n % paginas;
+                alvos[eq.nome] = Math.floor(P.length / 2) + 1;
+                let ini = 0;
+                for (let k = 0; k < paginas; k++) {
+                    const tam = base + (k < extra ? 1 : 0);
+                    const fatia = eq.jogadores.slice(ini, ini + tam); ini += tam;
+                    const n0 = numero; numero += tam;
+                    add((lado, np) => montarPaginaEquipe(eq, np, n0, fatia, k + 1, paginas, lado), nomeEq(eq));
+                }
+            });
+            add((lado, n) => montarPaginaFim(lado, n, c, eqs), 'Final');
+
+            const N = P.length + (P.length % 2);                         // sobra uma? entra a contracapa
+            const paginas = [];
+            for (let i = 0; i < N; i++) {
+                const lado = i % 2 === 0 ? 'esq' : 'dir';
+                paginas.push(P[i] ? P[i](lado, i + 1) : montarContracapa(lado));
+            }
+
+            const L = N / 2 + 1;                                         // folhas (a 1ª leva a capa)
+            const miolo = document.createElement('div');
+            miolo.className = 'miolo sem-transicao';
+            miolo.innerHTML = '<div class="base esq"></div><div class="base dir"></div>';
+            for (let j = 0; j < L; j++) {
+                const folha = document.createElement('div');
+                folha.className = 'folha';
+                folha.style.setProperty('--zd', ((L - j) * 0.3) + 'px');
+                folha.style.setProperty('--ze', (j * 0.3) + 'px');
+                const frente = document.createElement('div'); frente.className = 'face frente';
+                const verso = document.createElement('div'); verso.className = 'face verso';
+                frente.appendChild(j === 0 ? montarCapa(c) : paginas[2 * j - 1]);
+                if (2 * j < N) verso.appendChild(paginas[2 * j]);
+                frente.insertAdjacentHTML('beforeend', '<span class="sombra"></span>');
+                verso.insertAdjacentHTML('beforeend', '<span class="sombra"></span>');
+                folha.append(frente, verso);
+                miolo.appendChild(folha);
+            }
+            livro.innerHTML = '';
+            livro.appendChild(miolo);
+
+            albumTotal = L;
+            albumPagina = Math.max(0, Math.min(albumPagina, albumTotal - 1));
+
+            const pontos = document.getElementById('album-pontos');
+            pontos.innerHTML = '';
+            for (let s = 0; s < L; s++) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                const rot = s === 0 ? 'Capa' : (P[2 * s - 2] && P[2 * s - 2].rotulo) || 'Página';
+                b.setAttribute('aria-label', rot); b.title = rot;
+                b.addEventListener('click', () => albumIrPara(s));
+                pontos.appendChild(b);
+            }
+            aplicarPaginaAlbum();
+            void miolo.offsetWidth;                       // aplica sem animar; depois liga a animação de virar
+            miolo.classList.remove('sem-transicao');
+            renderTopoAlbum(c);
+            if (conquistaRecente) setTimeout(() => { conquistaRecente = null; }, 1500);
+        }
+
+        function aplicarPaginaAlbum() {
+            const miolo = document.querySelector('#livro .miolo');
+            if (!miolo) return;
+            const folhas = miolo.querySelectorAll('.folha');
+            miolo.classList.toggle('fechado', albumPagina === 0);
+            folhas.forEach((f, j) => {
+                const virada = j < albumPagina;
+                f.classList.toggle('virada', virada);
+                f.classList.toggle('topo-dir', j === albumPagina);
+                f.classList.toggle('topo-esq', j === albumPagina - 1);
+                f.style.zIndex = virada ? 100 + j : folhas.length - j;
+            });
+            document.querySelectorAll('#album-pontos button').forEach((b, i) => b.classList.toggle('atual', i === albumPagina));
+            document.getElementById('album-ant').disabled = albumPagina <= 0;
+            document.getElementById('album-prox').disabled = albumPagina >= albumTotal - 1;
+        }
+        function albumIrPara(i) { albumPagina = Math.max(0, Math.min(i, albumTotal - 1)); aplicarPaginaAlbum(); }
+        function albumIr(delta) { albumIrPara(albumPagina + delta); }
+
+        // Deslizar o dedo vira a página; setas do teclado também
+        (function() {
+            const area = document.getElementById('livro-area');
+            let x0 = null, y0 = null;
+            area.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+            area.addEventListener('touchend', e => {
+                if (x0 === null) return;
+                const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+                x0 = null;
+                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) albumIr(dx < 0 ? 1 : -1);
+            }, { passive: true });
+            document.addEventListener('keydown', e => {
+                if (document.getElementById('album').style.display !== 'block') return;
+                if (document.getElementById('modal-fig').classList.contains('show')) return;
+                if (e.key === 'ArrowRight') albumIr(1);
+                if (e.key === 'ArrowLeft') albumIr(-1);
+            });
+        })();
+
+        // ===== MURAL =====
+        // ===== FILTRO DE PALAVRÕES (mesma lógica no site e no Apps Script) =====
+        var PAL_EXATAS = ["cu","cus","fdp","vsf","pqp","tnc","krl","crlh","puto","cacete","otario","otaria","babaca","idiota","bosta","cuzao","cusao","dick","dicks"];
+        var PAL_RAIZES = ["puta","caralh","porra","merda","buceta","boceta","foda","foder","fodid","fodam","viado","viadi","arromb","punheta","siriric","boquete","xvideo","onlyfan","porno","nudes","tesao","tesud","vagabund","fuck","shit","bitch","pussy","asshole","cunt","nigger","nigga","whore","slut","retardad","imbecil","safad","desgracad"];
+        var PAL_COMPLETAS = ["puta","porra","merda","caralho","buceta","boceta","foda","fodase","viado","punheta","siririca","porno","tesao","fuck","shit","bitch","pussy","cunt","whore","slut","bosta","babaca","idiota","otario","imbecil"];
+
+        function textoLimpo_(s) {
+          s = String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          return s.replace(/[@4]/g, "a").replace(/3/g, "e").replace(/[1!|]/g, "i").replace(/0/g, "o").replace(/[5$]/g, "s").replace(/7/g, "t");
+        }
+        function tokensDe_(s) {
+          var semTroca = String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          var out = [];
+          [textoLimpo_(s), semTroca].forEach(function(txt) {    // com e sem a troca de números/símbolos por letras
+            var seq = "";
+            txt.split(/[^a-z]+/).filter(Boolean).forEach(function(t) {
+              if (t.length === 1) { seq += t; }
+              else { if (seq) { out.push(seq); seq = ""; } out.push(t); }
+            });
+            if (seq) out.push(seq);
+          });
+          return out;
+        }
+        function reduz3_(w) { return w.replace(/(.)\1{2,}/g, "$1"); }
+        function reduz2_(w) { return w.replace(/(.)\1+/g, "$1"); }
+        var PAL_COMPLETAS_RED = PAL_COMPLETAS.map(reduz2_);
+
+        function temPalavrao_(texto) {
+          return tokensDe_(texto).some(function(tk) {
+            var a = reduz3_(tk), b = reduz2_(tk), c = a.replace(/s$/, "");
+            if (PAL_EXATAS.indexOf(a) >= 0 || PAL_EXATAS.indexOf(c) >= 0) return true;
+            if (PAL_COMPLETAS_RED.indexOf(b) >= 0) return true;
+            return PAL_RAIZES.some(function(r) { return a.indexOf(r) === 0; });
+          });
+        }
+        function temLink_(texto) {
+          return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|br|me|ly|io|xyz|gg)\b)/i.test(String(texto || ""));
+        }
+
+
+        const MURAL_MAX_VIDEO_MB = 12, MURAL_MAX_VIDEO_S = 30;
+        let muralUsuario = null;
+        try { muralUsuario = JSON.parse(lerLS('copaMural') || 'null'); } catch (e) { muralUsuario = null; }
+        let muralOffset = 0;
+        let muralEnviando = false;
+        const $m = id => document.getElementById(id);
+
+        async function muralApi(params, usarCreds = true) {
+            const q = new URLSearchParams(params);
+            if (usarCreds && muralUsuario) { q.set('usuario', muralUsuario.usuario); q.set('h', muralUsuario.h); }
+            const r = await fetch(`${URL_SCRIPT}?${q.toString()}`);
+            return r.json();
+        }
+        function muralAgora() { return Date.now() + muralOffset; }
+        function haQuanto(ms) {
+            const s = Math.max(0, Math.round((muralAgora() - ms) / 1000));
+            if (s < 60) return 'agora mesmo';
+            const m = Math.floor(s / 60); if (m < 60) return `há ${m} min`;
+            const h = Math.floor(m / 60); if (h < 24) return `há ${h} h`;
+            return `há ${Math.floor(h / 24)} d`;
+        }
+        function muralSair(avisar) {
+            muralUsuario = null; apagarLS('copaMural');
+            if (avisar) mostrarToastCaca(avisar);
+            atualizarMuralConta();
+            carregarMural();
+        }
+
+        // --- conta ---
+        function atualizarMuralConta() {
+            const logado = !!muralUsuario;
+            $m('mural-login').style.display = logado ? 'none' : 'block';
+            const barra = $m('mural-barra');
+            barra.style.display = logado ? 'flex' : 'none';
+            if (logado) {
+                barra.innerHTML = `<span class="quem">📸 ${escapar(muralUsuario.usuario)}</span>
+                    <span class="prog"><button type="button" onclick="abrirComposer()" style="background:var(--cor-laranja);border-color:var(--cor-laranja);color:#fff;font-weight:900;padding:8px 18px;">＋ Publicar</button></span>
+                    <button type="button" onclick="muralSair()">Sair</button>`;
+            } else {
+                fecharComposer();
+            }
+        }
+
+        async function entrarMural() {
+            const msg = $m('mural-msg');
+            const usuario = $m('mural-usuario').value.trim();
+            const pin = $m('mural-pin').value.trim();
+            if (!/^[A-Za-z0-9À-ÿ._ -]{3,20}$/.test(usuario)) { msg.innerText = 'Use de 3 a 20 letras, números, espaço, ponto, traço ou _.'; return; }
+            if (!/^\d{4}$/.test(pin)) { msg.innerText = 'O PIN precisa ter exatamente 4 números.'; return; }
+            if (temPalavrao_(usuario)) { msg.innerText = 'Esse nome de usuário não é permitido. Escolha outro.'; return; }
+            const btn = $m('btn-mural-entrar');
+            btn.disabled = true; btn.innerText = 'Entrando...'; msg.innerText = '';
+            try {
+                const h = hashPin(usuario, pin);
+                const r = await muralApi({ action: 'cacaLogin', usuario, h, aparelho: idAparelho() }, false);
+                if (!r.ok) { msg.innerText = r.erro || 'Não foi possível entrar.'; return; }
+                muralUsuario = { usuario: r.nome || usuario, h };
+                gravarLS('copaMural', JSON.stringify(muralUsuario));
+                $m('mural-pin').value = '';
+                if (r.novo) mostrarToastCaca('Conta criada! Bem-vindo(a)!');
+                atualizarMuralConta();
+                carregarMural();
+            } catch (e) {
+                console.error(e);
+                msg.innerText = 'Sem conexão com o servidor. Tente de novo.';
+            } finally {
+                btn.disabled = false; btn.innerText = 'Entrar / Criar conta';
+            }
+        }
+
+        // --- feed ---
+        function muralAtivo() { return $m('mural').classList.contains('ativo'); }
+
+        function entrarNaAbaMural() {
+            if (!muralUsuario && cacaUsuario) muralUsuario = cacaUsuario;   // mesma conta da caça
+            atualizarMuralConta();
+            carregarMural();
+        }
+
+        async function carregarMural() {
+            try {
+                const r = await muralApi({ action: 'muralFeed' });
+                if (!r.ok) { if (r.erro === 'auth' && muralUsuario) muralSair('Sua sessão expirou. Entre de novo.'); return; }
+                muralOffset = r.agora ? Number(r.agora) - Date.now() : muralOffset;
+                renderMural(r.posts || []);
+            } catch (e) { console.error('Erro ao carregar mural:', e); }
+        }
+        setInterval(() => { if (muralAtivo() && !muralEnviando && document.visibilityState !== 'hidden') carregarMural(); }, 8000);
+
+        function renderMural(posts) {
+            const feed = $m('mural-feed');
+            const ids = posts.map(p => p.id);
+            Array.from(feed.children).forEach(el => { if (!ids.includes(el.dataset.id)) el.remove(); });
+            $m('mural-vazio').style.display = posts.length ? 'none' : 'block';
+            posts.forEach((p, i) => {
+                let card = Array.from(feed.children).find(el => el.dataset.id === p.id);
+                if (!card) card = criarCardPost(p); else atualizarCardPost(card, p);
+                const atual = feed.children[i];
+                if (atual !== card) feed.insertBefore(card, atual || null);
+            });
+        }
+
+        function urlThumb(id, w) { return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w}`; }
+
+        function abrirLightbox(id) { const lb = $m('lightbox'); lb.querySelector('img').src = urlThumb(id, 1600); lb.classList.add('show'); }
+
+        // Carrossel: várias fotos no mesmo post (deslizar, setas e contador)
+        function criarCarrossel(ids) {
+            const box = document.createElement('div');
+            box.className = 'carrossel';
+            const trilha = document.createElement('div');
+            trilha.className = 'car-trilha';
+            ids.forEach((id, i) => {
+                const img = document.createElement('img');
+                img.loading = i === 0 ? 'eager' : 'lazy'; img.alt = `Foto ${i + 1} de ${ids.length}`; img.referrerPolicy = 'no-referrer';
+                img.src = urlThumb(id, 1000);
+                img.addEventListener('click', () => abrirLightbox(id));
+                trilha.appendChild(img);
+            });
+            const cont = document.createElement('span'); cont.className = 'car-cont'; cont.textContent = `1/${ids.length}`;
+            const pontos = document.createElement('div'); pontos.className = 'car-pontos';
+            ids.forEach((_, i) => { const d = document.createElement('i'); if (i === 0) d.className = 'atual'; pontos.appendChild(d); });
+            const esq = document.createElement('button'); esq.type = 'button'; esq.className = 'car-seta esq'; esq.textContent = '‹'; esq.setAttribute('aria-label', 'Foto anterior');
+            const dir = document.createElement('button'); dir.type = 'button'; dir.className = 'car-seta dir'; dir.textContent = '›'; dir.setAttribute('aria-label', 'Próxima foto');
+            const ir = delta => trilha.scrollBy({ left: delta * trilha.clientWidth, behavior: 'smooth' });
+            esq.addEventListener('click', () => ir(-1)); dir.addEventListener('click', () => ir(1));
+            trilha.addEventListener('scroll', () => {
+                const i = Math.max(0, Math.min(ids.length - 1, Math.round(trilha.scrollLeft / (trilha.clientWidth || 1))));
+                cont.textContent = `${i + 1}/${ids.length}`;
+                pontos.childNodes.forEach((d, k) => d.className = k === i ? 'atual' : '');
+            }, { passive: true });
+            box.append(trilha, esq, dir, cont, pontos);
+            return box;
+        }
+
+        // Seletor de emojis (legenda e comentários)
+        const EMOJIS = ['😀','😁','😂','🤣','😊','😍','🥰','😎','🤩','🥳','😉','🙂','😮','😢','🤔','😅','🙌','👏','👍','💪','🙏','👊','✌️','🤝','❤️','🧡','💛','💚','💙','💜','🔥','⭐','✨','🎉','🎊','🏆','🥇','⚽','🥅','🏃','📸','🎶','☀️','🌈','💯','👀','🤗','😇','😋','🤪','🫶','🎈','🍀','🚀','😴','🤭'];
+        let emojiAlvo = null;
+        function abrirEmoji(alvo, botao) {
+            const pop = $m('emoji-pop');
+            if (pop.classList.contains('show') && emojiAlvo === alvo) { pop.classList.remove('show'); return; }
+            emojiAlvo = alvo;
+            if (!pop.childNodes.length) {
+                EMOJIS.forEach(e => {
+                    const b = document.createElement('button');
+                    b.type = 'button'; b.textContent = e;
+                    b.addEventListener('click', ev => { ev.stopPropagation(); inserirEmoji(e); });
+                    pop.appendChild(b);
+                });
+            }
+            pop.classList.add('show');
+            const r = botao.getBoundingClientRect();
+            const largura = Math.min(300, window.innerWidth * 0.92);
+            pop.style.left = Math.max(8, Math.min(window.innerWidth - largura - 8, r.right - largura)) + 'px';
+            const abaixo = r.bottom + 6, altura = Math.min(230, pop.scrollHeight);
+            pop.style.top = (abaixo + altura > window.innerHeight - 8 ? Math.max(8, r.top - altura - 6) : abaixo) + 'px';
+        }
+        function inserirEmoji(e) {
+            const el = emojiAlvo;
+            if (!el) return;
+            const ini = el.selectionStart != null ? el.selectionStart : el.value.length;
+            const fim = el.selectionEnd != null ? el.selectionEnd : ini;
+            const novo = el.value.slice(0, ini) + e + el.value.slice(fim);
+            if (el.maxLength > 0 && novo.length > el.maxLength) return;      // não passa do limite
+            el.value = novo;
+            const pos = ini + e.length;
+            el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) {}
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        document.addEventListener('click', ev => {
+            const pop = $m('emoji-pop');
+            if (pop.classList.contains('show') && !pop.contains(ev.target) && !ev.target.closest('.btn-emoji')) pop.classList.remove('show');
+        });
+
+        function criarCardPost(p) {
+            const card = document.createElement('article');
+            card.className = 'post';
+            card.dataset.id = p.id;
+            const ini = iniciais(p.usuario);
+            card.innerHTML = `<div class="post-topo">
+                    <div class="avatar" style="background:${corDoTime(p.usuario)}">${escapar(ini)}</div>
+                    <div class="post-quem"><strong></strong><small></small></div>
+                    <button type="button" class="post-menu" aria-label="Mais opções">⋯</button>
+                    <div class="post-menu-lista"></div>
+                </div>
+                <div class="post-pendente" style="display:none;">⏳ Aguardando aprovação do staff. Só você vê esta publicação por enquanto.</div>
+                <div class="post-midia"></div>
+                <div class="post-legenda" style="display:none;"><strong></strong><span></span></div>
+                <div class="post-acoes">
+                    <button type="button" class="btn-curtir"></button>
+                    <button type="button" class="btn-coment"></button>
+                </div>
+                <div class="post-comentarios">
+                    <div class="lista-coment"></div>
+                    <div class="novo-coment"></div>
+                </div>`;
+            card.querySelector('.post-quem strong').textContent = p.usuario;
+
+            // mídia
+            const midia = card.querySelector('.post-midia');
+            const ids = (p.fileIds && p.fileIds.length) ? p.fileIds : [p.fileId];
+            if (p.tipo === 'video') {
+                const v = document.createElement('div');
+                v.className = 'post-video';
+                v.style.backgroundImage = `url('${urlThumb(ids[0], 800)}')`;
+                v.innerHTML = '<div class="play">▶</div>';
+                v.addEventListener('click', () => {
+                    midia.innerHTML = `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(ids[0])}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+                });
+                midia.appendChild(v);
+            } else if (ids.length > 1) {
+                midia.appendChild(criarCarrossel(ids));
+            } else {
+                const img = document.createElement('img');
+                img.loading = 'lazy'; img.alt = 'Foto do evento'; img.referrerPolicy = 'no-referrer';
+                img.src = urlThumb(ids[0], 1000);
+                img.addEventListener('click', () => abrirLightbox(ids[0]));
+                midia.appendChild(img);
+            }
+
+            // menu ⋯
+            const menu = card.querySelector('.post-menu-lista');
+            const btnMenu = card.querySelector('.post-menu');
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.textContent = p.meu ? '🗑 Apagar publicação' : '🚩 Denunciar';
+            item.addEventListener('click', () => { menu.classList.remove('show'); p.meu ? apagarPost(p.id) : denunciarPost(p.id); });
+            menu.appendChild(item);
+            btnMenu.addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('.post-menu-lista.show').forEach(m => { if (m !== menu) m.classList.remove('show'); }); menu.classList.toggle('show'); });
+
+            // legenda
+            const leg = card.querySelector('.post-legenda');
+            if (p.legenda) { leg.style.display = 'block'; leg.querySelector('strong').textContent = p.usuario; leg.querySelector('span').textContent = p.legenda; }
+
+            // ações
+            card.querySelector('.btn-curtir').addEventListener('click', () => curtirPost(card));
+            card.querySelector('.btn-coment').addEventListener('click', () => alternarComentarios(card));
+
+            atualizarCardPost(card, p);
+            return card;
+        }
+
+        function atualizarCardPost(card, p) {
+            card._post = p;
+            card.querySelector('.post-quem small').textContent = haQuanto(p.quando);
+            card.querySelector('.post-pendente').style.display = p.pendente ? 'block' : 'none';
+            const bc = card.querySelector('.btn-curtir');
+            bc.className = 'btn-curtir' + (p.curti ? ' curtido' : '');
+            bc.textContent = `${p.curti ? '❤️' : '🤍'} ${p.curtidas}`;
+            card.querySelector('.btn-coment').textContent = `💬 ${p.comentarios}`;
+        }
+        document.addEventListener('click', () => document.querySelectorAll('.post-menu-lista.show').forEach(m => m.classList.remove('show')));
+
+        function exigirLogin() {
+            mostrarToastCaca('Entre na sua conta para participar.');
+            $m('mural-login').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        async function curtirPost(card) {
+            if (!muralUsuario) { exigirLogin(); return; }
+            const p = card._post;
+            const antes = { curti: p.curti, curtidas: p.curtidas };
+            p.curti = !p.curti; p.curtidas += p.curti ? 1 : -1;       // atualiza na hora
+            atualizarCardPost(card, p);
+            try {
+                const r = await muralApi({ action: 'muralCurtir', post: p.id });
+                if (!r.ok) throw new Error(r.erro);
+                p.curti = r.curtiu; p.curtidas = r.curtidas;
+            } catch (e) {
+                p.curti = antes.curti; p.curtidas = antes.curtidas;
+                mostrarToastCaca('Não foi possível curtir agora.');
+            }
+            atualizarCardPost(card, p);
+        }
+
+        async function alternarComentarios(card) {
+            const box = card.querySelector('.post-comentarios');
+            box.classList.toggle('show');
+            if (!box.classList.contains('show')) return;
+            montarNovoComentario(card);
+            await carregarComentarios(card);
+        }
+
+        function montarNovoComentario(card) {
+            const area = card.querySelector('.novo-coment');
+            if (area.dataset.pronto === (muralUsuario ? '1' : '0')) return;
+            area.dataset.pronto = muralUsuario ? '1' : '0';
+            area.innerHTML = '';
+            if (!muralUsuario) { area.innerHTML = '<span class="aviso-login">Entre na sua conta para comentar.</span>'; return; }
+            const inp = document.createElement('input');
+            inp.type = 'text'; inp.maxLength = 200; inp.placeholder = 'Escreva um comentário...';
+            const emo = document.createElement('button');
+            emo.type = 'button'; emo.className = 'btn-emoji'; emo.textContent = '😊'; emo.title = 'Emojis';
+            emo.addEventListener('click', () => abrirEmoji(inp, emo));
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.textContent = 'Enviar';
+            const enviar = () => enviarComentario(card, inp, btn);
+            btn.addEventListener('click', enviar);
+            inp.addEventListener('keydown', e => { if (e.key === 'Enter') enviar(); });
+            area.append(inp, emo, btn);
+        }
+
+        async function carregarComentarios(card) {
+            const lista = card.querySelector('.lista-coment');
+            try {
+                const r = await muralApi({ action: 'muralComentarios', post: card.dataset.id });
+                if (!r.ok) throw new Error(r.erro);
+                muralOffset = r.agora ? Number(r.agora) - Date.now() : muralOffset;
+                lista.innerHTML = '';
+                if (!r.comentarios.length) lista.innerHTML = '<div class="coment-vazio">Seja o primeiro a comentar.</div>';
+                r.comentarios.forEach(c => lista.appendChild(elComentario(c)));
+            } catch (e) { lista.innerHTML = '<div class="coment-vazio">Não foi possível carregar os comentários.</div>'; }
+        }
+        function elComentario(c) {
+            const d = document.createElement('div');
+            d.className = 'coment';
+            const s = document.createElement('strong'); s.textContent = c.usuario;
+            const tx = document.createElement('span'); tx.textContent = c.texto;
+            const sm = document.createElement('small'); sm.textContent = haQuanto(c.quando);
+            d.append(s, tx, sm);
+            return d;
+        }
+
+        async function enviarComentario(card, inp, btn) {
+            const texto = inp.value.trim();
+            if (!texto) return;
+            if (temPalavrao_(texto)) { mostrarToastCaca('Seu comentário tem palavras não permitidas.'); return; }
+            if (temLink_(texto)) { mostrarToastCaca('Links não são permitidos nos comentários.'); return; }
+            btn.disabled = true;
+            try {
+                const r = await muralApi({ action: 'muralComentar', post: card.dataset.id, texto });
+                if (!r.ok) {
+                    if (r.erro === 'auth') { muralSair('Sua sessão expirou. Entre de novo.'); return; }
+                    mostrarToastCaca(r.erro || 'Não foi possível comentar.'); return;
+                }
+                inp.value = '';
+                const lista = card.querySelector('.lista-coment');
+                const vazio = lista.querySelector('.coment-vazio'); if (vazio) vazio.remove();
+                lista.appendChild(elComentario(r.comentario));
+                card._post.comentarios = r.total;
+                atualizarCardPost(card, card._post);
+            } catch (e) { mostrarToastCaca('Sem conexão. Tente de novo.'); }
+            finally { btn.disabled = false; }
+        }
+
+        async function denunciarPost(id) {
+            if (!muralUsuario) { exigirLogin(); return; }
+            if (!confirm('Denunciar esta publicação como imprópria?')) return;
+            try {
+                const r = await muralApi({ action: 'muralDenunciar', post: id });
+                mostrarToastCaca(r.ok ? 'Obrigado! Vamos analisar.' : (r.erro || 'Não foi possível denunciar.'));
+                if (r.ok) carregarMural();
+            } catch (e) { mostrarToastCaca('Sem conexão. Tente de novo.'); }
+        }
+        async function apagarPost(id) {
+            if (!confirm('Apagar sua publicação?')) return;
+            try {
+                const r = await muralApi({ action: 'muralApagar', post: id });
+                mostrarToastCaca(r.ok ? 'Publicação apagada.' : (r.erro || 'Não foi possível apagar.'));
+                if (r.ok) carregarMural();
+            } catch (e) { mostrarToastCaca('Sem conexão. Tente de novo.'); }
+        }
+
+        // --- publicar ---
+        const MURAL_MAX_FOTOS = 6;
+        let muralMidia = { tipo: null, fotos: [], video: null };     // tipo: null | 'foto' | 'video'
+
+        function abrirComposer() {
+            if (!muralUsuario) { exigirLogin(); return; }
+            $m('mural-composer').style.display = 'block';
+            $m('mural-composer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function limparMidia() {
+            if (muralMidia.video && muralMidia.video.url) URL.revokeObjectURL(muralMidia.video.url);
+            muralMidia = { tipo: null, fotos: [], video: null };
+        }
+        function fecharComposer() {
+            if (muralEnviando) return;
+            fecharCamera();
+            $m('mural-composer').style.display = 'none';
+            limparMidia();
+            $m('mural-arquivo').value = ''; $m('mural-legenda').value = ''; $m('mural-erro').innerText = '';
+            $m('emoji-pop').classList.remove('show');
+            atualizarMiniaturas();
+        }
+        function erroMural(txt) { $m('mural-erro').className = 'caca-msg'; $m('mural-erro').innerText = txt; }
+
+        function atualizarMiniaturas() {
+            const box = $m('mural-miniaturas');
+            box.innerHTML = '';
+            if (muralMidia.tipo === 'foto') {
+                const strip = document.createElement('div');
+                strip.className = 'mini-strip';
+                muralMidia.fotos.forEach((src, i) => {
+                    const it = document.createElement('div');
+                    it.className = 'mini-item';
+                    const im = document.createElement('img'); im.src = src; im.alt = 'Foto ' + (i + 1);
+                    const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm'; rm.textContent = '✕'; rm.setAttribute('aria-label', 'Remover foto');
+                    rm.addEventListener('click', () => {
+                        muralMidia.fotos.splice(i, 1);
+                        if (!muralMidia.fotos.length) muralMidia.tipo = null;
+                        atualizarMiniaturas(); atualizarContagemCamera();
+                    });
+                    const ord = document.createElement('span'); ord.className = 'ordem'; ord.textContent = (i + 1) + '/' + muralMidia.fotos.length;
+                    it.append(im, rm, ord); strip.appendChild(it);
+                });
+                box.appendChild(strip);
+                const info = document.createElement('div');
+                info.className = 'mini-info';
+                info.innerHTML = `<span>${muralMidia.fotos.length} de ${MURAL_MAX_FOTOS} fotos${muralMidia.fotos.length > 1 ? ' · vira um carrossel' : ''}</span>`;
+                box.appendChild(info);
+            } else if (muralMidia.tipo === 'video') {
+                const v = document.createElement('video');
+                v.className = 'mini-video'; v.src = muralMidia.video.url; v.controls = true; v.muted = true; v.playsInline = true;
+                box.appendChild(v);
+                const info = document.createElement('div');
+                info.className = 'mini-info';
+                info.innerHTML = '<span>🎬 Vídeo pronto para publicar</span>';
+                const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remover';
+                rm.addEventListener('click', () => { limparMidia(); atualizarMiniaturas(); });
+                info.appendChild(rm);
+                box.appendChild(info);
+            }
+            $m('btn-mural-publicar').disabled = !muralMidia.tipo || muralEnviando;
+        }
+
+        function lerComoDataUrl(file) {
+            return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
+        }
+        function carregarBitmap(file) {
+            if (window.createImageBitmap) return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+            return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+        }
+        async function reduzirFoto(file, maxLado, qualidade) {
+            const bmp = await carregarBitmap(file);
+            const escala = Math.min(1, maxLado / Math.max(bmp.width, bmp.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
+            c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+            return c.toDataURL('image/jpeg', qualidade);
+        }
+        // Tira 3 quadros do vídeo (início, meio, fim) para a análise automática (vídeos da galeria)
+        function extrairQuadros(file) {
+            return new Promise(resolve => {
+                const url = URL.createObjectURL(file);
+                const v = document.createElement('video');
+                v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+                const quadros = []; let dur = 0, passo = 0, feito = false;
+                const pontos = [0.15, 0.5, 0.85];
+                const fim = () => { if (feito) return; feito = true; URL.revokeObjectURL(url); resolve({ dur, quadros }); };
+                setTimeout(fim, 9000);
+                v.onerror = fim;
+                v.onloadedmetadata = () => {
+                    dur = v.duration;
+                    if (!isFinite(dur) || dur <= 0) { fim(); return; }
+                    v.currentTime = dur * pontos[0];
+                };
+                v.onseeked = () => {
+                    try {
+                        const esc = Math.min(1, 360 / Math.max(v.videoWidth || 360, v.videoHeight || 360));
+                        const c = document.createElement('canvas');
+                        c.width = Math.round((v.videoWidth || 360) * esc); c.height = Math.round((v.videoHeight || 360) * esc);
+                        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+                        quadros.push(c.toDataURL('image/jpeg', 0.7));
+                    } catch (e) { /* ignora */ }
+                    passo++;
+                    if (passo >= pontos.length) fim(); else v.currentTime = dur * pontos[passo];
+                };
+            });
+        }
+
+        // --- escolher da galeria (várias fotos, ou um vídeo) ---
+        $m('mural-arquivo').addEventListener('change', async function() {
+            const arquivos = Array.from(this.files || []);
+            this.value = '';
+            if (!arquivos.length) return;
+            $m('mural-erro').innerText = '';
+            $m('mural-miniaturas').innerHTML = '<div class="coment-vazio">Preparando...</div>';
+            try {
+                const video = arquivos.find(f => f.type.startsWith('video/'));
+                const imagens = arquivos.filter(f => f.type.startsWith('image/'));
+                if (video) {
+                    if (imagens.length) mostrarToastCaca('Vídeo e fotos não vão juntos: usei só o vídeo.');
+                    if (video.size > MURAL_MAX_VIDEO_MB * 1024 * 1024) { erroMural(`Vídeo muito grande (máx. ${MURAL_MAX_VIDEO_MB} MB). Use "Abrir câmera" para gravar já no tamanho certo.`); return; }
+                    const { dur, quadros } = await extrairQuadros(video);
+                    if (dur && dur > MURAL_MAX_VIDEO_S + 1) { erroMural(`Vídeo muito longo (máx. ${MURAL_MAX_VIDEO_S} segundos). Use "Abrir câmera" para gravar já no limite.`); return; }
+                    const dataUrl = await lerComoDataUrl(video);
+                    limparMidia();
+                    muralMidia = { tipo: 'video', fotos: [], video: { dataUrl, quadros, url: URL.createObjectURL(video) } };
+                } else if (imagens.length) {
+                    if (muralMidia.tipo === 'video') limparMidia();
+                    muralMidia.tipo = 'foto';
+                    const vaga = MURAL_MAX_FOTOS - muralMidia.fotos.length;
+                    if (imagens.length > vaga) mostrarToastCaca(`Só cabem ${MURAL_MAX_FOTOS} fotos por publicação.`);
+                    for (const f of imagens.slice(0, Math.max(0, vaga))) muralMidia.fotos.push(await reduzirFoto(f, 1280, 0.82));
+                    if (!muralMidia.fotos.length) muralMidia.tipo = null;
+                } else {
+                    erroMural('Escolha fotos ou um vídeo.');
+                }
+            } catch (e) {
+                console.error(e);
+                erroMural('Não consegui ler esse arquivo. Tente outro.');
+            }
+            atualizarMiniaturas();
+        });
+
+        // --- câmera dentro da página (foto, várias fotos e vídeo já no tamanho certo) ---
+        let camStream = null, camModo = 'foto', camFace = 'environment';
+        let camRec = null, camChunks = [], camTimer = null, camInicio = 0, camQuadros = [], camQuadroTimer = null;
+
+        function atualizarContagemCamera() {
+            $m('camera-contagem').textContent = camModo === 'foto' ? `${muralMidia.tipo === 'foto' ? muralMidia.fotos.length : 0}/${MURAL_MAX_FOTOS}` : '';
+            $m('camera-concluir').style.display = (camModo === 'foto' && muralMidia.tipo === 'foto' && muralMidia.fotos.length) ? 'inline-block' : 'none';
+        }
+        function atualizarCameraUI() {
+            $m('modo-foto').classList.toggle('ativo', camModo === 'foto');
+            $m('modo-video').classList.toggle('ativo', camModo === 'video');
+            const d = $m('camera-disparo');
+            d.classList.toggle('video', camModo === 'video');
+            d.classList.toggle('gravando', !!camRec);
+            $m('camera-aviso').textContent = camModo === 'foto'
+                ? `Toque no botão para fotografar. Dá para tirar até ${MURAL_MAX_FOTOS} fotos.`
+                : (camRec ? 'Gravando... toque no quadrado para parar.' : `Toque para gravar (até ${MURAL_MAX_VIDEO_S} segundos).`);
+            atualizarContagemCamera();
+        }
+        function pararStream() {
+            if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+        }
+        async function iniciarStream() {
+            pararStream();
+            try {
+                camStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: camFace }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: camModo === 'video'
+                });
+                const v = $m('camera-video');
+                v.srcObject = camStream; v.muted = true;
+                v.style.transform = camFace === 'user' ? 'scaleX(-1)' : 'none';
+                await v.play().catch(() => {});
+            } catch (e) {
+                console.error(e);
+                fecharCamera();
+                mostrarToastCaca('Não consegui abrir a câmera. Libere a permissão ou use a Galeria.');
+            }
+        }
+        async function abrirCamera() {
+            if (!muralUsuario) { exigirLogin(); return; }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { mostrarToastCaca('Este navegador não abre a câmera aqui. Use a Galeria.'); return; }
+            camModo = 'foto';
+            $m('camera-modal').classList.add('show');
+            atualizarCameraUI();
+            await iniciarStream();
+        }
+        function fecharCamera() {
+            if (camRec) { try { camRec.onstop = null; camRec.stop(); } catch (e) {} camRec = null; }
+            clearInterval(camTimer); clearInterval(camQuadroTimer);
+            $m('camera-tempo').classList.remove('rec');
+            pararStream();
+            $m('camera-modal').classList.remove('show');
+            atualizarCameraUI();
+        }
+        async function virarCamera() {
+            if (camRec) return;
+            camFace = camFace === 'environment' ? 'user' : 'environment';
+            await iniciarStream();
+        }
+        async function trocarModoCamera(modo) {
+            if (camRec || modo === camModo) return;
+            camModo = modo;
+            atualizarCameraUI();
+            await iniciarStream();            // o vídeo precisa do microfone
+        }
+        function disparar() {
+            if (camModo === 'foto') tirarFoto();
+            else if (camRec) pararGravacao();
+            else iniciarGravacao();
+        }
+        function tirarFoto() {
+            const v = $m('camera-video');
+            if (!v.videoWidth) return;
+            if (muralMidia.tipo === 'video' && !confirm('Adicionar fotos remove o vídeo escolhido. Continuar?')) return;
+            if (muralMidia.tipo === 'video') limparMidia();
+            if (muralMidia.fotos.length >= MURAL_MAX_FOTOS) { mostrarToastCaca(`Máximo de ${MURAL_MAX_FOTOS} fotos.`); return; }
+            const esc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+            const c = document.createElement('canvas');
+            c.width = Math.round(v.videoWidth * esc); c.height = Math.round(v.videoHeight * esc);
+            const g = c.getContext('2d');
+            if (camFace === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }       // selfie sem espelhar o resultado
+            g.drawImage(v, 0, 0, c.width, c.height);
+            muralMidia.tipo = 'foto';
+            muralMidia.fotos.push(c.toDataURL('image/jpeg', 0.82));
+            const f = $m('camera-flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+            if (navigator.vibrate) navigator.vibrate(30);
+            atualizarMiniaturas(); atualizarContagemCamera();
+        }
+
+        function capturarQuadroGravacao() {
+            const v = $m('camera-video');
+            if (!v.videoWidth) return;
+            try {
+                const esc = Math.min(1, 360 / Math.max(v.videoWidth, v.videoHeight));
+                const c = document.createElement('canvas');
+                c.width = Math.round(v.videoWidth * esc); c.height = Math.round(v.videoHeight * esc);
+                c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+                camQuadros.push(c.toDataURL('image/jpeg', 0.7));
+            } catch (e) { /* ignora */ }
+        }
+        function iniciarGravacao() {
+            if (!window.MediaRecorder || !camStream) { mostrarToastCaca('Este navegador não grava vídeo aqui. Use a Galeria.'); return; }
+            if (muralMidia.tipo === 'foto' && muralMidia.fotos.length && !confirm('Gravar um vídeo remove as fotos escolhidas. Continuar?')) return;
+            const tipos = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+            const mime = tipos.find(t => MediaRecorder.isTypeSupported(t)) || '';
+            camChunks = []; camQuadros = [];
+            try {
+                // bitrate baixo: 30 s ficam por volta de 5 MB
+                camRec = new MediaRecorder(camStream, Object.assign({ videoBitsPerSecond: 1200000, audioBitsPerSecond: 64000 }, mime ? { mimeType: mime } : {}));
+            } catch (e) { camRec = null; mostrarToastCaca('Não consegui iniciar a gravação.'); return; }
+            camRec.ondataavailable = e => { if (e.data && e.data.size) camChunks.push(e.data); };
+            camRec.onstop = finalizarGravacao;
+            camRec.start(1000);
+            camInicio = Date.now();
+            const tempo = $m('camera-tempo');
+            tempo.classList.add('rec'); tempo.textContent = '00:00';
+            camTimer = setInterval(() => {
+                const s = Math.floor((Date.now() - camInicio) / 1000);
+                tempo.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') + ' / 00:' + MURAL_MAX_VIDEO_S;
+                if (s >= MURAL_MAX_VIDEO_S) pararGravacao();            // para sozinho no limite
+            }, 250);
+            setTimeout(capturarQuadroGravacao, 700);
+            camQuadroTimer = setInterval(capturarQuadroGravacao, 3000);
+            atualizarCameraUI();
+        }
+        function pararGravacao() {
+            clearInterval(camTimer); clearInterval(camQuadroTimer);
+            capturarQuadroGravacao();
+            if (camRec && camRec.state !== 'inactive') camRec.stop();
+        }
+        async function finalizarGravacao() {
+            const rec = camRec; camRec = null;
+            $m('camera-tempo').classList.remove('rec');
+            const baseMime = ((rec && rec.mimeType) || 'video/mp4').split(';')[0];   // sem ";codecs=..." para o servidor aceitar
+            const blob = new Blob(camChunks, { type: baseMime });
+            if (!blob.size) { atualizarCameraUI(); return; }
+            if (blob.size > MURAL_MAX_VIDEO_MB * 1024 * 1024) {
+                mostrarToastCaca(`A gravação ficou grande demais (máx. ${MURAL_MAX_VIDEO_MB} MB). Grave um trecho mais curto.`);
+                atualizarCameraUI(); return;
+            }
+            const q = camQuadros;
+            const quadros = q.length <= 3 ? q : [q[0], q[Math.floor(q.length / 2)], q[q.length - 1]];
+            try {
+                const dataUrl = await lerComoDataUrl(blob);
+                limparMidia();
+                muralMidia = { tipo: 'video', fotos: [], video: { dataUrl, quadros, url: URL.createObjectURL(blob) } };
+            } catch (e) { mostrarToastCaca('Não consegui salvar a gravação.'); atualizarCameraUI(); return; }
+            fecharCamera();
+            atualizarMiniaturas();
+        }
+
+        // Envio por fetch com "text/plain": é o formato que o Apps Script aceita sem bloqueio (CORS)
+        async function enviarPostMural(payload) {
+            const resp = await fetch(URL_SCRIPT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            const txt = await resp.text();
+            try { return JSON.parse(txt); }
+            catch (e) { throw new Error('inesperada:' + txt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)); }
+        }
+
+        async function publicarMural() {
+            if (!muralUsuario || !muralMidia.tipo || muralEnviando) return;
+            const legenda = $m('mural-legenda').value.trim();
+            if (legenda && temPalavrao_(legenda)) { erroMural('A legenda tem palavras não permitidas. Reescreva e tente de novo.'); return; }
+            if (legenda && temLink_(legenda)) { erroMural('Links não são permitidos na legenda.'); return; }
+
+            muralEnviando = true;
+            const btn = $m('btn-mural-publicar');
+            const prog = $m('mural-progresso');
+            btn.disabled = true; btn.innerText = 'Enviando...';
+            $m('mural-erro').innerText = '';
+            prog.style.display = 'block'; prog.classList.add('indeterminado');
+            try {
+                const payload = { action: 'muralPostar', usuario: muralUsuario.usuario, h: muralUsuario.h, tipo: muralMidia.tipo, legenda };
+                if (muralMidia.tipo === 'foto') payload.midias = muralMidia.fotos;
+                else { payload.midia = muralMidia.video.dataUrl; payload.quadros = muralMidia.video.quadros; }
+                const r = await enviarPostMural(payload);
+                if (!r.ok) {
+                    if (r.erro === 'auth') { muralEnviando = false; muralSair('Sua sessão expirou. Entre de novo.'); return; }
+                    erroMural(r.erro || 'Não foi possível publicar.');
+                    return;
+                }
+                muralEnviando = false;
+                fecharComposer();
+                mostrarToastCaca(r.status === 'Pendente' ? 'Enviado! Aparece depois da aprovação do staff.' : 'Publicado! 🎉');
+                carregarMural();
+            } catch (e) {
+                console.error(e);
+                if (String(e.message).startsWith('inesperada:')) {
+                    erroMural('O servidor respondeu algo inesperado. Confira se o Apps Script foi atualizado e implantado como NOVA VERSÃO. Resposta: ' + e.message.slice(11));
+                } else {
+                    erroMural('Falha no envio. Verifique a conexão e tente de novo. Se continuar, o Apps Script pode precisar ser reimplantado.');
+                }
+            } finally {
+                muralEnviando = false;
+                prog.style.display = 'none'; prog.classList.remove('indeterminado');
+                btn.innerText = 'Publicar';
+                btn.disabled = !muralMidia.tipo;
+            }
+        }
+
+        renderGradeTimes();
+
+        // --- ATUALIZAÇÃO AUTOMÁTICA ---
+        setInterval(() => {
+            if (document.getElementById('classificacao').classList.contains('ativo')) buscarClassificacao();
+            else buscarPlacar();
+        }, INTERVALO_MS);
+        window.onload = async () => { await carregarTimes(); buscarPlacar(); };
+        setInterval(carregarTimes, 60000);   // pega novas inscrições, fotos e logos
+
+        // --- TRANSIÇÃO ---
+        const overlay = document.getElementById('overlay');
+        window.addEventListener('pageshow', () => { overlay.classList.remove('ativa'); });
+        window.addEventListener('load', () => { overlay.classList.remove('ativa'); });
+        document.querySelectorAll('a[href="index.html"]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const href = this.getAttribute('href');
+                overlay.classList.add('ativa');
+                setTimeout(() => { window.location.href = href; }, 600);
+            });
+        });
+    </script>
+</body>
+</html>

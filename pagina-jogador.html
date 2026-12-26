@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Área do Jogador - Copa Stockler</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cor-fundo-azul: #0b4f6c;
+            --cor-laranja: #f77f00;
+            --cor-verde: #00a896;
+            --cor-azul-claro: #00b4d8;
+            --cor-texto-claro: #e0fbfc;
+            --cor-erro: #d00000;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        body {
+            background-color: var(--cor-fundo-azul); color: var(--cor-texto-claro); min-height: 100vh; padding: 20px;
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(0,168,150,0.55) 0%, transparent 22%),
+                radial-gradient(circle at 92% 90%, rgba(247,127,0,0.5) 0%, transparent 26%);
+            background-attachment: fixed;
+        }
+
+        .topo { text-align: center; margin-bottom: 20px; }
+        .topo .mini { font-size: 0.7rem; letter-spacing: 3px; text-transform: uppercase; color: var(--cor-azul-claro); font-weight: 700; }
+        .topo h1 { font-size: 1.4rem; font-weight: 900; text-transform: uppercase; color: var(--cor-laranja); text-shadow: 2px 2px 0 rgba(0,0,0,0.3); }
+
+        .abas { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
+        .aba-btn { background-color: transparent; border: 2px solid var(--cor-azul-claro); color: var(--cor-azul-claro); padding: 10px 20px; border-radius: 50px; cursor: pointer; font-weight: 700; transition: 0.3s; }
+        .aba-btn.ativo { background-color: var(--cor-azul-claro); color: var(--cor-fundo-azul); }
+
+        .conteudo-aba { display: none; max-width: 600px; margin: 0 auto; background-color: rgba(8, 58, 80, 0.75); backdrop-filter: blur(6px); padding: 30px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
+        .conteudo-aba.ativo { display: block; animation: entrar 0.4s ease; }
+        @keyframes entrar { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+        h2 { color: var(--cor-laranja); margin-bottom: 20px; text-align: center; text-transform: uppercase; }
+
+        /* --- PROGRESSO --- */
+        .progresso { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; position: relative; }
+        .progresso::before { content: ''; position: absolute; top: 18px; left: 40px; right: 40px; height: 4px; background: rgba(255,255,255,0.15); border-radius: 4px; }
+        .barra-preench { position: absolute; top: 18px; left: 40px; height: 4px; background: linear-gradient(90deg, var(--cor-verde), var(--cor-laranja)); border-radius: 4px; width: 0; transition: width 0.4s ease; }
+        .passo-ponto { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; width: 80px; }
+        .passo-ponto .bolinha { width: 38px; height: 38px; border-radius: 50%; background: var(--cor-fundo-azul); border: 3px solid rgba(255,255,255,0.3); display: grid; place-items: center; font-weight: 900; transition: 0.3s; }
+        .passo-ponto .nome { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 6px; opacity: 0.7; font-weight: 700; text-align: center; }
+        .passo-ponto.atual .bolinha { border-color: var(--cor-laranja); background: var(--cor-laranja); color: #fff; box-shadow: 0 0 0 5px rgba(247,127,0,0.25); }
+        .passo-ponto.atual .nome { opacity: 1; color: var(--cor-laranja); }
+        .passo-ponto.feito .bolinha { border-color: var(--cor-verde); background: var(--cor-verde); color: #fff; }
+        .passo-ponto.feito .nome { opacity: 1; }
+        .rotulo-passo { text-align: center; margin: 18px 0 22px; font-size: 0.85rem; color: var(--cor-azul-claro); font-weight: 700; }
+
+        .passo { display: none; }
+        .passo.ativo { display: block; animation: entrar 0.35s ease; }
+
+        .campo { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 700; font-size: 0.9rem; }
+        input[type="text"], input[type="email"], select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3); background-color: rgba(0,0,0,0.2); color: white; font-size: 1rem; }
+        input:focus, select:focus { outline: 2px solid var(--cor-azul-claro); }
+        .dica { display: block; margin-top: 6px; font-size: 0.75rem; opacity: 0.8; }
+        select option { background-color: var(--cor-fundo-azul); color: white; }
+
+        .bloco-pix { background-color: rgba(0, 168, 150, 0.2); border: 1px solid var(--cor-verde); padding: 20px; border-radius: 12px; margin: 10px 0 20px; text-align: center; }
+        .valor { font-size: 2rem; font-weight: 900; color: #fff; }
+        .chave-pix { font-weight: 900; font-size: 1.2rem; color: var(--cor-verde); margin: 10px 0; word-break: break-all; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 8px; }
+        .btn-copiar { background-color: var(--cor-verde); color: white; border: none; padding: 10px 18px; border-radius: 50px; cursor: pointer; font-weight: 700; font-size: 0.85rem; }
+
+        /* --- UPLOAD E PRÉ-VISUALIZAÇÃO --- */
+        .campo-upload { border: 2px dashed var(--cor-azul-claro); padding: 26px 20px; text-align: center; border-radius: 12px; cursor: pointer; margin-bottom: 20px; transition: 0.3s; }
+        .campo-upload:hover { background: rgba(0,180,216,0.1); }
+        .campo-upload input { display: none; }
+        .campo-upload label { cursor: pointer; color: var(--cor-azul-claro); margin: 0; }
+        .campo-upload .grande { font-size: 2.2rem; display: block; margin-bottom: 6px; }
+        .previa { display: none; background: rgba(0,0,0,0.25); border: 1px solid var(--cor-verde); border-radius: 12px; padding: 12px; margin-bottom: 20px; align-items: center; gap: 14px; }
+        .previa.show { display: flex; }
+        .previa-img { width: 84px; height: 84px; border-radius: 8px; background: rgba(255,255,255,0.1); flex-shrink: 0; display: grid; place-items: center; font-size: 2rem; overflow: hidden; }
+        .previa-info { flex: 1; min-width: 0; }
+        .previa-info strong { display: block; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cor-verde); }
+        .previa-info span { font-size: 0.75rem; opacity: 0.8; }
+        .btn-trocar { background: transparent; border: 1px solid var(--cor-azul-claro); color: var(--cor-azul-claro); padding: 6px 12px; border-radius: 50px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+
+        /* --- FOTO E LOGO --- */
+        .intro-passo { text-align: center; line-height: 1.5; margin-bottom: 18px; font-size: 0.95rem; }
+        .opcional { font-size: 0.75rem; opacity: 0.7; font-weight: 400; }
+        .obrigatorio { display: inline-block; background: var(--cor-laranja); color: #fff; font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; padding: 2px 8px; border-radius: 50px; vertical-align: middle; }
+        .bloco-imagem { display: flex; align-items: center; gap: 18px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+        .bloco-imagem-acoes { flex: 1; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; min-width: 0; }
+        .btn-escolher { background: var(--cor-azul-claro); color: var(--cor-fundo-azul); border: none; padding: 11px 18px; border-radius: 50px; font-weight: 900; cursor: pointer; font-size: 0.9rem; }
+        .btn-remover { background: transparent; border: 1px solid var(--cor-erro); color: #ff8b94; padding: 6px 14px; border-radius: 50px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+        .mini-fig { width: 104px; flex-shrink: 0; background: #fff; border-radius: 10px; padding: 6px 6px 8px; transform: rotate(-3deg); box-shadow: 0 6px 14px rgba(0,0,0,0.4); text-align: center; color: #0b2a38; }
+        .mini-fig-foto { aspect-ratio: 3 / 4; border-radius: 6px; border: 3px solid var(--cor-laranja); background: linear-gradient(160deg, var(--cor-laranja), #0b2a38); overflow: hidden; display: grid; place-items: center; font-size: 2.2rem; }
+        .mini-fig-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .mini-fig-nome { margin-top: 6px; font-weight: 900; font-size: 0.7rem; text-transform: uppercase; line-height: 1.1; word-break: break-word; }
+        .bloco-logo { margin-top: 6px; }
+        .bloco-logo h4 { color: var(--cor-laranja); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 10px; }
+        .mini-escudo { width: 84px; height: 84px; flex-shrink: 0; background: #fff; display: grid; place-items: center; font-size: 2rem; overflow: hidden; clip-path: polygon(50% 0, 100% 12%, 100% 62%, 50% 100%, 0 62%, 0 12%); }
+        .mini-escudo img { width: 70%; height: 62%; object-fit: contain; margin-bottom: 14%; }
+        .check-consent { display: flex; align-items: flex-start; gap: 10px; background: rgba(247,127,0,0.12); border: 1px solid var(--cor-laranja); border-radius: 12px; padding: 12px 14px; font-size: 0.8rem; line-height: 1.5; font-weight: 400; cursor: pointer; margin-bottom: 14px; }
+        .check-consent input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--cor-laranja); flex-shrink: 0; }
+        .check-consent em { display: block; opacity: 0.8; font-size: 0.72rem; }
+
+        .nav-passos { display: flex; gap: 12px; margin-top: 10px; }
+        .btn-voltar-passo { flex: 1; padding: 14px; background: transparent; color: var(--cor-azul-claro); border: 2px solid var(--cor-azul-claro); border-radius: 50px; font-weight: 700; cursor: pointer; }
+        .btn-proximo, .btn-enviar { flex: 2; padding: 14px; background-color: var(--cor-laranja); color: white; border: none; border-radius: 50px; font-size: 1rem; font-weight: 900; cursor: pointer; transition: 0.3s; text-transform: uppercase; }
+        .btn-proximo:hover, .btn-enviar:hover:not(:disabled) { transform: scale(1.03); }
+        .btn-enviar:disabled { background-color: #555; cursor: not-allowed; opacity: 0.6; }
+
+        /* --- SUCESSO --- */
+        #tela-sucesso { display: none; text-align: center; padding: 20px 0; }
+        #tela-sucesso .bola { font-size: 4rem; display: inline-block; animation: quicar 1s ease infinite; }
+        @keyframes quicar { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-22px); } }
+        #tela-sucesso h3 { color: var(--cor-verde); margin: 14px 0 8px; font-size: 1.4rem; text-transform: uppercase; }
+        #tela-sucesso p { line-height: 1.6; }
+        .btn-nova { margin-top: 20px; background: transparent; border: 2px solid var(--cor-azul-claro); color: var(--cor-azul-claro); padding: 10px 22px; border-radius: 50px; font-weight: 700; cursor: pointer; }
+
+        /* --- EM BREVE --- */
+        .caixa-em-breve { text-align: center; padding: 40px 20px; background-color: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
+        .caixa-em-breve .relogio { font-size: 3rem; display: inline-block; animation: balancar 2s ease-in-out infinite; }
+        @keyframes balancar { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+        .caixa-em-breve h3 { color: var(--cor-azul-claro); margin: 10px 0; }
+        .caixa-em-breve p { line-height: 1.6; margin-top: 8px; }
+
+        .btn-voltar { display: block; text-align: center; margin-top: 20px; color: var(--cor-azul-claro); text-decoration: none; font-size: 0.9rem; }
+
+        /* --- TOASTS --- */
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background-color: var(--cor-fundo-azul); color: white; padding: 15px 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 10px; font-weight: 700; border-left: 5px solid var(--cor-verde); transform: translateX(120%); transition: transform 0.4s ease-in-out, opacity 0.4s; opacity: 0; }
+        .toast.show { transform: translateX(0); opacity: 1; }
+        .toast.erro { border-left-color: var(--cor-erro); }
+        .toast-icone { font-size: 1.5rem; }
+
+        /* --- OVERLAY DE TRANSIÇÃO --- */
+        .transicao-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--cor-laranja); z-index: 99999;
+            transform: translateY(100%); transition: transform 0.6s cubic-bezier(0.77, 0, 0.175, 1);
+            display: flex; justify-content: center; align-items: center;
+        }
+        .transicao-overlay.ativa { transform: translateY(0); }
+        .transicao-overlay::after { content: "⚽"; font-size: 5rem; animation: girar 1s linear infinite; }
+        @keyframes girar { 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 480px) { .conteudo-aba { padding: 22px 16px; } .passo-ponto { width: 64px; } .progresso::before, .barra-preench { left: 32px; } }
+    </style>
+</head>
+<body>
+
+    <div class="transicao-overlay" id="overlay"></div>
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="topo">
+        <div class="mini">Copa Stockler da Solidariedade</div>
+        <h1>Área do Jogador</h1>
+    </div>
+
+    <div class="abas">
+        <button class="aba-btn ativo" onclick="abrirAba('inscricao', this)">1. Inscrição</button>
+        <button class="aba-btn" onclick="abrirAba('alocacao', this)">2. Jogos e Escalação</button>
+    </div>
+
+    <!-- ABA 1: INSCRIÇÃO -->
+    <div id="inscricao" class="conteudo-aba ativo">
+        <h2>Inscrição da Equipe</h2>
+
+        <div id="area-form">
+            <div class="progresso" id="progresso">
+                <div class="barra-preench" id="barra-preench"></div>
+                <div class="passo-ponto atual" data-passo="1"><div class="bolinha">1</div><div class="nome">Seus dados</div></div>
+                <div class="passo-ponto" data-passo="2"><div class="bolinha">2</div><div class="nome">Foto</div></div>
+                <div class="passo-ponto" data-passo="3"><div class="bolinha">3</div><div class="nome">Pagamento</div></div>
+                <div class="passo-ponto" data-passo="4"><div class="bolinha">4</div><div class="nome">Comprovante</div></div>
+            </div>
+            <div class="rotulo-passo" id="rotulo-passo">Passo 1 de 4: conte quem você é</div>
+
+            <form id="form-inscricao" novalidate>
+                <!-- PASSO 1 -->
+                <div class="passo ativo" data-passo="1">
+                    <div class="campo">
+                        <label for="nome">Nome Completo</label>
+                        <input type="text" id="nome" required placeholder="Seu nome">
+                    </div>
+                    <div class="campo">
+                        <label for="email">E-mail</label>
+                        <input type="email" id="email" required placeholder="seuemail@exemplo.com">
+                        <small class="dica">Vamos usar este e-mail para avisar quando a tabela de jogos for divulgada.</small>
+                    </div>
+                    <div class="campo">
+                        <label for="turma">Turma</label>
+                        <input type="text" id="turma" required placeholder="Ex: 3ºA">
+                    </div>
+                    <div class="campo">
+                        <label for="time">Nome do Time</label>
+                        <input type="text" id="time" required placeholder="Ex: Os Feras">
+                    </div>
+                    <div class="campo">
+                        <label for="lider">Você é o líder da equipe?</label>
+                        <select id="lider" required>
+                            <option value="">Selecione...</option>
+                            <option value="Não">Não</option>
+                            <option value="Sim">Sim</option>
+                        </select>
+                    </div>
+                    <div class="nav-passos"><button type="button" class="btn-proximo" onclick="irPara(2)">Próximo →</button></div>
+                </div>
+
+                <!-- PASSO 2: FOTO (e logo, para o líder) -->
+                <div class="passo" data-passo="2">
+                    <p class="intro-passo">Sua foto vira uma <strong>figurinha</strong> na página dos espectadores! 🎴 <span class="obrigatorio">Foto obrigatória</span></p>
+
+                    <div class="bloco-imagem">
+                        <div class="mini-fig">
+                            <div class="mini-fig-foto" id="foto-previa">👤</div>
+                            <div class="mini-fig-nome" id="foto-nome">Seu nome</div>
+                        </div>
+                        <div class="bloco-imagem-acoes">
+                            <input type="file" id="foto" accept="image/*" hidden onchange="escolherImagem('foto')">
+                            <button type="button" class="btn-escolher" id="btn-foto" onclick="document.getElementById('foto').click()">📷 Escolher foto</button>
+                            <small class="dica">Foto do rosto, de preferência com fundo simples. Ela será recortada no formato de figurinha.</small>
+                        </div>
+                    </div>
+
+                    <div class="bloco-logo" id="bloco-logo" style="display:none;">
+                        <h4>🛡️ Logo do time <span class="opcional">(só para líderes · opcional)</span></h4>
+                        <div class="bloco-imagem">
+                            <div class="mini-escudo" id="logo-previa">🛡️</div>
+                            <div class="bloco-imagem-acoes">
+                                <input type="file" id="logo" accept="image/*" hidden onchange="escolherImagem('logo')">
+                                <button type="button" class="btn-escolher" onclick="document.getElementById('logo').click()">🖼️ Escolher logo</button>
+                                <button type="button" class="btn-remover" id="rm-logo" style="display:none" onclick="removerImagem('logo')">Remover</button>
+                                <small class="dica">Ela vai aparecer como escudo do time no placar, na tabela e na aba Times.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <label class="check-consent" id="box-consent">
+                        <input type="checkbox" id="consentimento">
+                        <span>Autorizo a divulgação da(s) imagem(ns) enviada(s) no site da Copa Stockler.<em>Se você for menor de idade, peça autorização ao responsável.</em></span>
+                    </label>
+
+                    <div class="nav-passos">
+                        <button type="button" class="btn-voltar-passo" onclick="irPara(1)">← Voltar</button>
+                        <button type="button" class="btn-proximo" onclick="irPara(3)">Próximo →</button>
+                    </div>
+                </div>
+
+                <!-- PASSO 3: PAGAMENTO -->
+                <div class="passo" data-passo="3">
+                    <div class="bloco-pix">
+                        <p>Taxa de Inscrição</p>
+                        <div class="valor">R$ 50,00</div>
+                        <p style="margin-top:12px;">Chave PIX (CNPJ):</p>
+                        <div class="chave-pix" id="chave-pix">12.345.678/0001-90</div>
+                        <button type="button" class="btn-copiar" onclick="copiarPix()">📋 Copiar Chave</button>
+                    </div>
+                    <p style="text-align:center; font-size:0.85rem; opacity:0.85;">Faça o pagamento no app do seu banco e guarde o comprovante. Ele será anexado no próximo passo.</p>
+                    <div class="nav-passos">
+                        <button type="button" class="btn-voltar-passo" onclick="irPara(2)">← Voltar</button>
+                        <button type="button" class="btn-proximo" onclick="irPara(4)">Já paguei →</button>
+                    </div>
+                </div>
+
+                <!-- PASSO 4: COMPROVANTE -->
+                <div class="passo" data-passo="4">
+                    <div class="campo-upload" id="area-upload" onclick="document.getElementById('comprovante').click()">
+                        <input type="file" id="comprovante" accept="image/*,application/pdf" onchange="verificarComprovante()">
+                        <label for="comprovante" id="label-upload" onclick="event.stopPropagation()"><span class="grande">📎</span>Clique para anexar o comprovante de pagamento</label>
+                    </div>
+                    <div class="previa" id="previa">
+                        <div class="previa-img" id="previa-img">📄</div>
+                        <div class="previa-info"><strong id="previa-nome">arquivo</strong><span id="previa-tamanho"></span></div>
+                        <button type="button" class="btn-trocar" onclick="document.getElementById('comprovante').click()">Trocar</button>
+                    </div>
+                    <div class="nav-passos">
+                        <button type="button" class="btn-voltar-passo" onclick="irPara(3)">← Voltar</button>
+                        <button type="submit" class="btn-enviar" id="btn-enviar" disabled>Enviar Inscrição</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- TELA DE SUCESSO -->
+        <div id="tela-sucesso">
+            <div class="bola">⚽</div>
+            <h3>Inscrição enviada!</h3>
+            <p>Recebemos o seu comprovante. Fique de olho no e-mail: avisaremos assim que a tabela de jogos for divulgada.</p>
+            <button class="btn-nova" onclick="novaInscricao()">Fazer outra inscrição</button>
+        </div>
+    </div>
+
+    <!-- ABA 2: JOGOS E ESCALAÇÃO -->
+    <div id="alocacao" class="conteudo-aba">
+        <h2>Jogos e Escalação</h2>
+        <div class="caixa-em-breve" id="caixa-em-breve">
+            <div class="relogio">⏳</div>
+            <h3>Em Breve!</h3>
+            <p>A tabela de jogos e a escalação serão divulgadas em breve.</p>
+            <p>Fique de olho no seu e-mail: avisaremos todos os inscritos assim que sair.</p>
+        </div>
+    </div>
+
+    <a href="index.html" class="btn-voltar">← Voltar para o início</a>
+
+    <script>
+        const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzWwokpztu_aaU2LtsCOAhUTBEQlTxrYCSdS2HY2mf-fJF8CGN9r0CTRzia6z5SFUXW/exec';
+
+        // --- TOASTS ---
+        function mostrarToast(mensagem, tipo = 'sucesso') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${tipo === 'erro' ? 'erro' : ''}`;
+            const icone = tipo === 'erro' ? '❌' : '✅';
+            toast.innerHTML = `<span class="toast-icone">${icone}</span><span>${mensagem}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 4000);
+        }
+
+        // --- ABAS ---
+        function abrirAba(id, botao) {
+            document.querySelectorAll('.conteudo-aba').forEach(aba => aba.classList.remove('ativo'));
+            document.querySelectorAll('.aba-btn').forEach(btn => btn.classList.remove('ativo'));
+            document.getElementById(id).classList.add('ativo');
+            botao.classList.add('ativo');
+        }
+
+        // --- PASSO A PASSO ---
+        const TOTAL_PASSOS = 4;
+        const rotulos = {
+            1: 'Passo 1 de 4: conte quem você é',
+            2: 'Passo 2 de 4: mande sua foto (obrigatória)',
+            3: 'Passo 3 de 4: faça o pagamento via PIX',
+            4: 'Passo 4 de 4: anexe o comprovante'
+        };
+        let passoAtual = 1;
+
+        function irPara(n) {
+            if (n > passoAtual && passoAtual === 1) {
+                const campos = document.querySelectorAll('.passo[data-passo="1"] input, .passo[data-passo="1"] select');
+                for (const c of campos) {
+                    if (!c.checkValidity()) { c.reportValidity(); return; }
+                }
+            }
+            if (n > passoAtual && passoAtual === 2) {
+                if (!imagens.foto) {
+                    mostrarToast('A foto é obrigatória para continuar.', 'erro');
+                    document.getElementById('foto-previa').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+                if (!document.getElementById('consentimento').checked) {
+                    mostrarToast('Marque a autorização de uso da imagem para continuar.', 'erro');
+                    document.getElementById('box-consent').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+            }
+            passoAtual = n;
+            if (n === 2) document.getElementById('foto-nome').innerText = document.getElementById('nome').value.trim() || 'Seu nome';
+            document.querySelectorAll('.passo').forEach(p => p.classList.toggle('ativo', Number(p.dataset.passo) === n));
+            document.querySelectorAll('.passo-ponto').forEach(p => {
+                const num = Number(p.dataset.passo);
+                p.classList.toggle('atual', num === n);
+                p.classList.toggle('feito', num < n);
+                p.querySelector('.bolinha').innerText = num < n ? '✓' : num;
+            });
+            const larguraTotal = document.getElementById('progresso').offsetWidth - 80;
+            document.getElementById('barra-preench').style.width = (larguraTotal * (n - 1) / (TOTAL_PASSOS - 1)) + 'px';
+            document.getElementById('rotulo-passo').innerText = rotulos[n];
+        }
+        window.addEventListener('resize', () => irPara(passoAtual));
+
+        // --- FOTO E LOGO ---
+        const imagens = { foto: '', logo: '' };
+
+        function carregarBitmap(file) {
+            if (window.createImageBitmap) {
+                return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+            }
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        // Reduz e recorta a imagem no próprio aparelho (envio rápido e leve)
+        async function processarImagem(file, tipo) {
+            const bmp = await carregarBitmap(file);
+            const w = bmp.width, h = bmp.height;
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (tipo === 'foto') {
+                canvas.width = 600; canvas.height = 800;           // formato 3:4 da figurinha
+                const alvo = 3 / 4, atual = w / h;
+                let sw, sh, sx, sy;
+                if (atual > alvo) { sh = h; sw = h * alvo; sx = (w - sw) / 2; sy = 0; }
+                else { sw = w; sh = w / alvo; sx = 0; sy = (h - sh) * 0.25; }   // favorece o topo (rosto)
+                ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, 600, 800);
+                return canvas.toDataURL('image/jpeg', 0.85);
+            }
+            const lado = 400;                                      // logo: cabe inteira num quadrado
+            canvas.width = lado; canvas.height = lado;
+            const escala = Math.min(lado / w, lado / h);
+            const dw = w * escala, dh = h * escala;
+            ctx.drawImage(bmp, (lado - dw) / 2, (lado - dh) / 2, dw, dh);
+            return canvas.toDataURL('image/png');
+        }
+
+        async function escolherImagem(tipo) {
+            const input = document.getElementById(tipo);
+            const arq = input.files[0];
+            if (!arq) return;
+            if (!arq.type.startsWith('image/')) { mostrarToast('Escolha um arquivo de imagem.', 'erro'); input.value = ''; return; }
+            if (arq.size > 25 * 1024 * 1024) { mostrarToast('Imagem muito grande (máx. 25 MB).', 'erro'); input.value = ''; return; }
+            try {
+                imagens[tipo] = await processarImagem(arq, tipo);
+            } catch (e) {
+                console.error(e);
+                mostrarToast('Não consegui ler essa imagem. Tente outra.', 'erro');
+                input.value = '';
+                return;
+            }
+            const previa = document.getElementById(tipo + '-previa');
+            previa.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = imagens[tipo];
+            img.alt = 'Prévia';
+            previa.appendChild(img);
+            if (tipo === 'logo') document.getElementById('rm-logo').style.display = 'inline-block';
+            else document.getElementById('btn-foto').innerText = '📷 Trocar foto';
+        }
+
+        function removerImagem(tipo) {
+            imagens[tipo] = '';
+            document.getElementById(tipo).value = '';
+            document.getElementById(tipo + '-previa').innerHTML = tipo === 'foto' ? '👤' : '🛡️';
+            if (tipo === 'logo') document.getElementById('rm-logo').style.display = 'none';
+            else document.getElementById('btn-foto').innerText = '📷 Escolher foto';
+        }
+
+        // A logo só aparece para quem é líder
+        document.getElementById('lider').addEventListener('change', function() {
+            const ehLider = this.value === 'Sim';
+            document.getElementById('bloco-logo').style.display = ehLider ? 'block' : 'none';
+            if (!ehLider) removerImagem('logo');
+        });
+
+        // --- PIX ---
+        function copiarPix() {
+            const pix = document.getElementById('chave-pix').innerText;
+            navigator.clipboard.writeText(pix).then(() => mostrarToast('Chave PIX copiada!', 'sucesso'));
+        }
+
+        // --- COMPROVANTE + PRÉ-VISUALIZAÇÃO ---
+        function formatarTamanho(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(0) + ' KB';
+            return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+
+        function verificarComprovante() {
+            const input = document.getElementById('comprovante');
+            const btn = document.getElementById('btn-enviar');
+            const previa = document.getElementById('previa');
+            const imgBox = document.getElementById('previa-img');
+            const area = document.getElementById('area-upload');
+
+            if (input.files.length > 0) {
+                const arq = input.files[0];
+                btn.disabled = false;
+                area.style.display = 'none';
+                previa.classList.add('show');
+                document.getElementById('previa-nome').innerText = '✅ ' + arq.name;
+                document.getElementById('previa-tamanho').innerText = formatarTamanho(arq.size);
+
+                if (arq.type.startsWith('image/')) {
+                    const url = URL.createObjectURL(arq);
+                    imgBox.innerHTML = `<img src="${url}" alt="Prévia do comprovante" style="width:100%;height:100%;object-fit:cover;">`;
+                } else {
+                    imgBox.innerHTML = '📄';
+                }
+            } else {
+                btn.disabled = true;
+                area.style.display = 'block';
+                previa.classList.remove('show');
+            }
+        }
+
+        // --- ENVIO DA INSCRIÇÃO ---
+        document.getElementById('form-inscricao').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('btn-enviar');
+            btn.innerText = "Enviando...";
+            btn.disabled = true;
+
+            const nome = document.getElementById('nome').value;
+            const email = document.getElementById('email').value.trim();
+            const turma = document.getElementById('turma').value;
+            const time = document.getElementById('time').value;
+            const lider = document.getElementById('lider').value;
+            const arquivoInput = document.getElementById('comprovante').files[0];
+            if (!imagens.foto || !document.getElementById('consentimento').checked) {
+                mostrarToast('Volte e envie a foto com a autorização.', 'erro');
+                btn.innerText = 'Enviar Inscrição'; btn.disabled = false; irPara(2); return;
+            }
+
+            const lerArquivo = (file) => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => resolve(ev.target.result);
+                reader.onerror = (ev) => reject(ev);
+                reader.readAsDataURL(file);
+            });
+
+            (async () => {
+                try {
+                    if (!arquivoInput) throw new Error("Nenhum arquivo anexado.");
+                    const base64File = await lerArquivo(arquivoInput);
+
+                    const dados = new URLSearchParams();
+                    dados.append('nome', nome);
+                    dados.append('email', email);
+                    dados.append('turma', turma);
+                    dados.append('time', time);
+                    dados.append('lider', lider);
+                    dados.append('comprovante', base64File);
+                    dados.append('foto', imagens.foto);
+                    if (imagens.logo) dados.append('logo', imagens.logo);
+                    dados.append('consentimento', 'Sim');
+
+                    const resp = await fetch(URL_SCRIPT, { method: 'POST', body: dados });
+                    let retorno = 'Sucesso';
+                    try { retorno = await resp.text(); } catch (e) { /* se não der para ler, segue como antes */ }
+                    if (!retorno.startsWith('Sucesso')) throw new Error(retorno.replace(/^Erro:\s*/, ''));
+
+                    document.getElementById('area-form').style.display = 'none';
+                    document.getElementById('tela-sucesso').style.display = 'block';
+                    btn.innerText = "Enviar Inscrição";
+                } catch (error) {
+                    console.error(error);
+                    mostrarToast('Erro ao enviar: ' + error.message, 'erro');
+                    btn.innerText = "Enviar Inscrição";
+                    btn.disabled = false;
+                }
+            })();
+        });
+
+        function novaInscricao() {
+            document.getElementById('form-inscricao').reset();
+            removerImagem('foto');
+            removerImagem('logo');
+            document.getElementById('bloco-logo').style.display = 'none';
+            verificarComprovante();
+            document.getElementById('tela-sucesso').style.display = 'none';
+            document.getElementById('area-form').style.display = 'block';
+            irPara(1);
+        }
+
+        // --- TRANSIÇÃO ---
+        const overlay = document.getElementById('overlay');
+        window.addEventListener('pageshow', () => { overlay.classList.remove('ativa'); });
+        window.addEventListener('load', () => { overlay.classList.remove('ativa'); });
+        document.querySelectorAll('a[href="index.html"]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const href = this.getAttribute('href');
+                overlay.classList.add('ativa');
+                setTimeout(() => { window.location.href = href; }, 600);
+            });
+        });
+    </script>
+</body>
+</html>
